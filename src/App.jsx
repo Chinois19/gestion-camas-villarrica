@@ -16,6 +16,7 @@ import InsightsDashboard from './components/InsightsDashboard';
 import InterconsultaModal from './components/InterconsultaModal';
 import DatabasePanel from './components/DatabasePanel';
 import DischargesDatabasePanel from './components/DischargesDatabasePanel';
+import MqiDatabasePanel from './components/MqiDatabasePanel';
 import TransfersDatabasePanel from './components/TransfersDatabasePanel';
 import BlockedBedsReportPanel from './components/BlockedBedsReportPanel';
 import GeneralBedStatusPanel from './components/GeneralBedStatusPanel';
@@ -214,7 +215,7 @@ function App() {
   }, [bedsData, bedsLoading, isSyncEnabled, setBedsData, bedsWritingRef, isPublicRoute]);
 
   // ── COLECCIONES INDEPENDIENTES DE FIRESTORE (Carga por demanda / Lazy Loading) ──
-  const isDischargesView = currentView === 'altas_database' || currentView === 'insights' || currentView === 'general_database';
+  const isDischargesView = currentView === 'altas_database' || currentView === 'mqi_database' || currentView === 'insights' || currentView === 'general_database';
   const isTransfersView = currentView === 'traslados_database' || currentView === 'insights' || currentView === 'general_database';
   const isBlockLogsView = currentView === 'blocked_beds' || currentView === 'insights';
   const isHodomView = currentView === 'hodom' || currentView === 'dashboard';
@@ -649,7 +650,7 @@ function App() {
   const navPermissions = {
     canDashboard: canViewAll || isMedico || isGestor || isAseo || isGestoraServicio,
     canInsights: canViewAll || isGestor || isMedico || isGestoraServicio,
-    canDatabase: canViewAll || isGestor || isMedico,
+    canDatabase: true, // Accesible y descargable para todos los perfiles clínicos e institucionales
     canIC: canViewAll || isMedico || isGestor,
     canAseo: canViewAll || isAseo || isGestor || isGestoraServicio,
     canHodom: canViewAll || isHodom || isGestor,
@@ -953,6 +954,13 @@ function App() {
           bedsData={bedsData}
           setBedsData={setBedsData}
           setWaitingList={setWaitingList}
+          userRole={currentUser.role}
+        />
+      )}
+      {currentView === 'mqi_database' && (
+        <MqiDatabasePanel
+          discharges={dischargesLog}
+          bedsData={bedsData}
           userRole={currentUser.role}
         />
       )}
