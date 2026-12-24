@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BarChart2, Clock, Stethoscope, Sparkles, HeartPulse,
-  FileText, ShieldCheck, Users, Settings, ChevronDown, Database, Lock
+  FileText, ShieldCheck, ShieldAlert, Users, Settings, ChevronDown, Database, Lock, BookOpen
 } from 'lucide-react';
 import './Navbar.css';
 
@@ -16,7 +16,8 @@ import './Navbar.css';
  */
 export default function Navbar({ currentView, onNavigate, navPermissions, badges, onSolicitudNew }) {
   
-  const handleNav = (viewId, customHandler) => {
+  const handleNav = (viewId, customHandler, e) => {
+    e?.currentTarget?.blur?.();
     if (customHandler) customHandler();
     else onNavigate(viewId);
   };
@@ -35,7 +36,17 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
       id: 'estadisticas_group',
       label: 'Estadísticas',
       icon: <BarChart2 size={16} />,
-      show: navPermissions.canInsights || navPermissions.canDatabase,
+      show: Boolean(
+        navPermissions.canInsights ||
+        navPermissions.canGeneralStatus ||
+        navPermissions.canDbTurnos ||
+        navPermissions.canDbTraslados ||
+        navPermissions.canDbAltas ||
+        navPermissions.canDbMqi ||
+        navPermissions.canDbGeneral ||
+        navPermissions.canBlockedReport ||
+        navPermissions.canPostDischargeReport
+      ),
       children: [
         {
           id: 'insights',
@@ -47,43 +58,49 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
           id: 'general_status',
           label: 'Estado General de Camas',
           icon: <LayoutDashboard size={16} />,
-          show: navPermissions.canInsights,
+          show: navPermissions.canGeneralStatus,
         },
         {
           id: 'database',
           label: 'Base de Datos Entrega Turnos',
           icon: <Database size={16} />,
-          show: navPermissions.canDatabase,
+          show: navPermissions.canDbTurnos,
         },
         {
           id: 'traslados_database',
           label: 'Base de Datos de Traslados',
           icon: <Database size={16} />,
-          show: navPermissions.canDatabase,
+          show: navPermissions.canDbTraslados,
         },
         {
           id: 'altas_database',
           label: 'Base de Datos de Altas',
           icon: <Database size={16} />,
-          show: navPermissions.canDatabase,
+          show: navPermissions.canDbAltas,
         },
         {
           id: 'mqi_database',
           label: 'Base de Datos MQI',
           icon: <Database size={16} />,
-          show: navPermissions.canDatabase,
+          show: navPermissions.canDbMqi,
         },
         {
           id: 'general_database',
           label: 'Base de Datos General',
           icon: <Database size={16} />,
-          show: navPermissions.canDatabase,
+          show: navPermissions.canDbGeneral,
         },
         {
           id: 'blocked_beds',
           label: 'Informe de Camas Bloqueadas',
           icon: <Lock size={16} />,
           show: navPermissions.canBlockedReport,
+        },
+        {
+          id: 'post_discharge_report',
+          label: 'Resumen SAIP / Pabellón-Rec. (No DEIS)',
+          icon: <ShieldAlert size={16} />,
+          show: navPermissions.canPostDischargeReport,
         }
       ]
     },
@@ -92,14 +109,14 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
       id: 'procesos',
       label: 'Procesos Pendientes',
       icon: <Clock size={16} />,
-      show: navPermissions.canIC || navPermissions.canAseo || navPermissions.canHodom,
+      show: navPermissions.canIC || navPermissions.canAseo || navPermissions.canHodom || navPermissions.canPostDischarge,
       children: [
         {
           id: 'interconsultas',
           label: 'Visor de IC',
           icon: <Stethoscope size={16} />,
           badge: badges.interconsultas,
-          badgeColor: '#fb923c',
+          badgeColor: '#ea580c',
           show: navPermissions.canIC,
         },
         {
@@ -107,7 +124,7 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
           label: 'Aseo',
           icon: <Sparkles size={16} />,
           badge: badges.aseo,
-          badgeColor: '#f59e0b',
+          badgeColor: '#d97706',
           show: navPermissions.canAseo,
         },
         {
@@ -115,8 +132,16 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
           label: 'HODOM',
           icon: <HeartPulse size={16} />,
           badge: badges.hodom,
-          badgeColor: '#22c55e',
+          badgeColor: '#15803d',
           show: navPermissions.canHodom,
+        },
+        {
+          id: 'post_discharge',
+          label: 'SAIP / Pabellón-Rec. (No DEIS)',
+          icon: <ShieldAlert size={16} />,
+          badge: badges.postDischarge,
+          badgeColor: '#7c3aed',
+          show: navPermissions.canPostDischarge,
         },
       ],
     },
@@ -149,24 +174,33 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
         },
       ],
     },
+    {
+      type: 'item',
+      id: 'manual_flujo',
+      label: 'Manual y Flujos',
+      icon: <BookOpen size={16} />,
+      show: navPermissions.canManual !== false,
+    },
   ].filter(item => item.show);
 
   return (
     <div className="navbar-wrapper">
-      <nav className="navbar-menu" id="navbar-menu">
+      <nav className="navbar-menu" id="navbar-menu" aria-label="Navegación principal">
         {menuItems.map((item) => {
           if (item.type === 'item') {
             const isActive = currentView === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 className={`navbar-item ${isActive ? 'active' : ''}`}
-                onClick={() => handleNav(item.id, item.customHandler)}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => handleNav(item.id, item.customHandler, e)}
               >
-                <span className="navbar-item-icon">{item.icon}</span>
+                <span className="navbar-item-icon" aria-hidden="true">{item.icon}</span>
                 <span className="navbar-item-label">{item.label}</span>
                 {item.badge > 0 && (
-                  <span className="navbar-item-badge" style={{ background: item.badgeColor || '#fb923c' }}>
+                  <span className="navbar-item-badge" style={{ background: item.badgeColor || '#ea580c' }}>
                     {item.badge}
                   </span>
                 )}
@@ -183,15 +217,19 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
 
           return (
             <div key={item.id} className="navbar-group">
-              <button className={`navbar-group-header ${hasActiveChild ? 'has-active' : ''}`}>
-                <span className="navbar-item-icon">{item.icon}</span>
+              <button
+                type="button"
+                className={`navbar-group-header ${hasActiveChild ? 'has-active' : ''}`}
+                aria-haspopup="true"
+              >
+                <span className="navbar-item-icon" aria-hidden="true">{item.icon}</span>
                 <span className="navbar-item-label">{item.label}</span>
                 {groupBadgeTotal > 0 && (
-                  <span className="navbar-item-badge" style={{ background: '#fb923c' }}>
+                  <span className="navbar-item-badge" style={{ background: '#ea580c' }}>
                     {groupBadgeTotal}
                   </span>
                 )}
-                <span className="navbar-chevron">
+                <span className="navbar-chevron" aria-hidden="true">
                   <ChevronDown size={14} />
                 </span>
               </button>
@@ -202,13 +240,15 @@ export default function Navbar({ currentView, onNavigate, navPermissions, badges
                   return (
                     <button
                       key={child.id}
+                      type="button"
                       className={`navbar-item ${isActive ? 'active' : ''}`}
-                      onClick={() => handleNav(child.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={(e) => handleNav(child.id, null, e)}
                     >
-                      <span className="navbar-item-icon">{child.icon}</span>
+                      <span className="navbar-item-icon" aria-hidden="true">{child.icon}</span>
                       <span className="navbar-item-label">{child.label}</span>
                       {child.badge > 0 && (
-                        <span className="navbar-item-badge" style={{ background: child.badgeColor || '#fb923c' }}>
+                        <span className="navbar-item-badge" style={{ background: child.badgeColor || '#ea580c' }}>
                           {child.badge}
                         </span>
                       )}

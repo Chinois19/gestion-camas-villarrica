@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
 
-export default function MultiSearchableSelect({ options, value = [], onChange, placeholder = 'Seleccionar...', maxSelections = 5 }) {
+export default function MultiSearchableSelect({ options, value = [], onChange, placeholder = 'Seleccionar...', maxSelections = 5, disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const wrapperRef = useRef(null);
@@ -27,6 +27,7 @@ export default function MultiSearchableSelect({ options, value = [], onChange, p
   }, [options, searchTerm]);
 
   const handleSelect = (val) => {
+    if (disabled) return;
     if (value.includes(val)) return; // Already selected
     if (value.length >= maxSelections) return; // Reached max
     onChange([...value, val]);
@@ -35,6 +36,7 @@ export default function MultiSearchableSelect({ options, value = [], onChange, p
 
   const handleRemove = (e, val) => {
     e.stopPropagation();
+    if (disabled) return;
     onChange(value.filter(v => v !== val));
   };
 
@@ -42,8 +44,8 @@ export default function MultiSearchableSelect({ options, value = [], onChange, p
     <div ref={wrapperRef} className="searchable-select-wrapper" style={{ position: 'relative', width: '100%' }}>
       <div 
         className="glass-input" 
-        style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', minHeight: '42px', alignItems: 'center', cursor: 'pointer', padding: '6px 12px' }}
-        onClick={() => setIsOpen(!isOpen)}
+        style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', minHeight: '42px', alignItems: 'center', cursor: disabled ? 'default' : 'pointer', padding: '6px 12px', opacity: disabled ? 0.85 : 1 }}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
       >
         {value.length === 0 && <span style={{ color: 'var(--text-secondary)' }}>{placeholder}</span>}
         {value.map((v, i) => {
@@ -52,19 +54,20 @@ export default function MultiSearchableSelect({ options, value = [], onChange, p
             <div key={v} className={`select-chip ${i === 0 ? 'principal' : ''}`}>
               {i === 0 && <span style={{ fontSize: '0.7rem', opacity: 0.8, marginRight: '4px' }}>Principal:</span>}
               {opt ? opt.label : v}
-              <X size={12} style={{ cursor: 'pointer', marginLeft: '4px' }} onClick={(e) => handleRemove(e, v)} />
+              {!disabled && <X size={12} style={{ cursor: 'pointer', marginLeft: '4px' }} onClick={(e) => handleRemove(e, v)} />}
             </div>
           );
         })}
-        <div style={{ marginLeft: 'auto' }}><ChevronDown size={16} style={{ flexShrink: 0 }} /></div>
+        {!disabled && <div style={{ marginLeft: 'auto' }}><ChevronDown size={16} style={{ flexShrink: 0 }} /></div>}
       </div>
 
-      {isOpen && (
+      {!disabled && isOpen && (
         <div className="glass-panel" style={{ 
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 9999, 
           marginTop: '4px', padding: '8px', maxHeight: '250px', overflowY: 'auto',
-          backgroundColor: 'var(--bg-color)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+          backgroundColor: 'var(--surface-popover)',
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-high)'
         }}>
           <div style={{ position: 'relative', marginBottom: '8px' }}>
             <Search size={14} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
@@ -90,16 +93,16 @@ export default function MultiSearchableSelect({ options, value = [], onChange, p
                     if (!isSelected) handleSelect(opt.value);
                   }}
                   style={{ 
-                    padding: '8px', 
+                    padding: '8px 10px', 
                     cursor: isSelected ? 'default' : 'pointer', 
-                    borderRadius: '4px',
-                    background: isSelected ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
-                    color: isSelected ? 'var(--text-secondary)' : 'var(--text-primary)',
+                    borderRadius: '6px',
+                    background: isSelected ? 'var(--surface-inset)' : 'transparent',
+                    color: isSelected ? 'var(--text-muted)' : 'var(--text-primary)',
                     fontSize: '0.85rem',
-                    opacity: isSelected ? 0.5 : 1
+                    opacity: isSelected ? 0.65 : 1
                   }}
-                  onMouseEnter={(e) => { if (!isSelected) e.target.style.background = 'rgba(255, 255, 255, 0.05)' }}
-                  onMouseLeave={(e) => { if (!isSelected) e.target.style.background = 'transparent' }}
+                  onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.background = 'var(--surface-hover)'; }}
+                  onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = 'transparent'; }}
                 >
                   {opt.label}
                 </div>

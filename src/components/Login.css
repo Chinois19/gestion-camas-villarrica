@@ -95,8 +95,8 @@
 }
 
 .login-subtitle {
-  font-size: 0.8rem;
-  color: rgba(255,255,255,0.38);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
   font-weight: 400;
   letter-spacing: 0.02em;
 }
@@ -117,42 +117,51 @@
 .input-wrapper input {
   width: 100%;
   background: rgba(0,0,0,0.28);
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
   border-radius: 13px;
   padding: 13px 42px 13px 16px;
-  color: rgba(255,255,255,0.92);
+  color: rgba(255,255,255,0.94);
+  caret-color: var(--accent);
   font-family: var(--font, 'Outfit', sans-serif);
   font-size: 0.92rem;
   outline: none;
-  transition: all 0.25s ease;
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
 }
 .input-wrapper input:focus {
-  border-color: rgba(0,212,255,0.35);
+  border-color: var(--accent-border);
   background: rgba(0,0,0,0.36);
-  box-shadow: 0 0 0 3px rgba(0,212,255,0.08), 0 0 20px rgba(0,212,255,0.06);
+  box-shadow: 0 0 0 3px var(--accent-dim), var(--shadow-glow);
 }
-.input-wrapper input::placeholder { color: rgba(255,255,255,0.22); }
+.input-wrapper input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.input-wrapper input::placeholder { color: var(--text-muted); }
 
 .input-icon {
   position: absolute;
   right: 13px;
-  color: rgba(255,255,255,0.3);
+  color: var(--text-secondary);
   pointer-events: none;
 }
 
 .password-toggle {
   position: absolute;
-  right: 12px;
+  right: 10px;
   background: none;
   border: none;
-  color: rgba(255,255,255,0.3);
+  border-radius: 8px;
+  color: var(--text-secondary);
   cursor: pointer;
+  min-width: 32px;
+  min-height: 32px;
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: 4px;
-  transition: color 0.2s;
+  transition: color 0.2s, background-color 0.2s;
 }
-.password-toggle:hover { color: rgba(255,255,255,0.65); }
+.password-toggle:hover { color: var(--text-primary); background: var(--glass-2); }
 
 /* Form Options */
 .form-options {
@@ -162,20 +171,20 @@
 }
 
 .remember-me {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: 0.8rem;
-  color: rgba(255,255,255,0.4);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
   user-select: none;
 }
-.remember-me input[type="checkbox"] { display: none; }
 .checkmark {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 5px;
-  border: 1px solid rgba(255,255,255,0.18);
+  border: 1.5px solid var(--border-light);
   background: rgba(0,0,0,0.2);
   display: flex;
   align-items: center;
@@ -184,8 +193,18 @@
   transition: all 0.2s;
 }
 .remember-me input:checked + .checkmark {
-  background: rgba(0,212,255,0.18);
-  border-color: rgba(0,212,255,0.4);
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.remember-me input:checked + .checkmark::after {
+  content: '✓';
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.remember-me input:focus-visible + .checkmark {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Error */
@@ -243,37 +262,71 @@
 /* Footer links */
 .login-signup {
   text-align: center;
-  font-size: 0.78rem;
-  color: rgba(255,255,255,0.28);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
   margin-top: 6px;
 }
-.login-signup a { color: rgba(0,212,255,0.65); text-decoration: none; }
-.login-signup a:hover { color: rgba(0,212,255,0.9); }
+.login-signup a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.login-signup a:hover { text-decoration: underline; }
 
 .login-footer {
   text-align: center;
   margin-top: 24px;
-  font-size: 0.68rem;
-  color: rgba(255,255,255,0.16);
+  font-size: 0.72rem;
+  color: var(--text-muted);
   letter-spacing: 0.04em;
 }
 
-/* Light theme overrides */
-body.theme-light .login-page { background: var(--bg-color); }
-body.theme-light .login-card {
-  background: rgba(255,255,255,0.75);
-  border-color: rgba(0,0,0,0.1);
-  box-shadow: 0 24px 64px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.08);
+/* Clínico Día (Porcelana Clínica Suiza) */
+body.theme-clinical-light .login-page { background: var(--surface-canvas); }
+body.theme-clinical-light .login-card {
+  background: var(--surface-card);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-high);
 }
-body.theme-light .input-wrapper input {
-  background: rgba(255,255,255,0.8);
-  border-color: rgba(0,0,0,0.12);
+body.theme-clinical-light .input-wrapper input {
+  background: var(--surface-input);
+  border-color: var(--border-light);
   color: var(--text-primary);
 }
-body.theme-light .input-wrapper input::placeholder { color: rgba(0,0,0,0.3); }
-body.theme-light .login-title {
-  background: linear-gradient(135deg, #0f111a 30%, #0284c7 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+body.theme-clinical-light .input-wrapper input::placeholder { color: var(--text-muted); }
+body.theme-clinical-light .login-submit {
+  color: var(--accent-on-solid);
+  border-color: var(--accent-solid);
+  background: var(--accent-solid);
+  box-shadow: none;
+}
+body.theme-clinical-light .login-submit:hover:not(:disabled) {
+  background: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
+}
+body.theme-clinical-light .login-title {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--text-primary);
+}
+body.theme-clinical-light .login-error {
+  background: var(--tone-danger-bg);
+  border-color: var(--tone-danger-border);
+  color: var(--tone-danger-text);
+}
+
+/* Clínico Nocturno login surface */
+body.theme-clinical-dark .login-card {
+  background: #0e2240;
+  border-color: rgba(96, 165, 250, 0.28);
+  box-shadow: 0 28px 64px rgba(2, 8, 20, 0.72);
+}
+body.theme-clinical-dark .input-wrapper input {
+  background: #071426;
+  border-color: rgba(96, 165, 250, 0.26);
+}
+body.theme-clinical-dark .login-submit {
+  background: #1668e3;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+body.theme-clinical-dark .login-submit:hover:not(:disabled) {
+  background: #2575f0;
+  border-color: #60a5fa;
 }

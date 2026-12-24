@@ -9,6 +9,8 @@ import { formatAgeDetailed } from '../utils/age';
 import ViewInterconsultaModal from './ViewInterconsultaModal';
 import { toast } from 'sonner';
 import { getProcedureTimestamp } from '../utils/procedureUtils';
+import { formatMonitoringDuration } from '../utils/postDischargeService';
+import { getPermissions } from '../utils/permissions';
 const formatRut = (val) => {
   if (!val) return '';
   const clean = val.replace(/[^0-9kK]/g, '');
@@ -111,18 +113,16 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
     }
   }, [procedures]);
 
-  // Permisos de roles de gestores (gestor_camas, gestora_servicio, superadmin, administrador)
-  const userRoleNormalized = (user?.role || '').toLowerCase().trim();
-  const userRoleNameNormalized = (user?.roleName || '').toLowerCase().trim();
-  const isSuperAdmin = userRoleNormalized === 'superadmin' || userRoleNormalized === 'administrador' || userRoleNormalized === 'admin';
-  const isGestor = isSuperAdmin || 
-    userRoleNormalized === 'gestor_camas' || 
-    userRoleNormalized === 'gestora_servicio' ||
-    userRoleNormalized.includes('gestor') || 
-    userRoleNormalized.includes('gestora') ||
-    userRoleNameNormalized.includes('gestor') || 
-    userRoleNameNormalized.includes('gestora');
-  const isVisor = userRoleNormalized === 'visor';
+  // Permisos granulares centralizados (src/utils/permissions.js)
+  const perms = getPermissions(user);
+  const canEditIdentity = perms.edit_case_identity_retro;
+  const canEditClinical = perms.edit_case_clinical;
+  const canManageProcedures = perms.add_edit_procedures;
+  const canTransferBed = perms.transfer_bed;
+  const canRequestIC = perms.request_ic_inpatient;
+  const canResolveIC = perms.resolve_ic;
+  const canDischargeInpatient = perms.discharge_inpatient;
+  const canSaveCase = canEditClinical || canEditIdentity || canTransferBed;
 
   const getInitialAssignedDT = () => {
     let d = new Date();
@@ -251,13 +251,10 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
     return false;
   };
 
-  // Permisos: Habilitado para perfiles de GESTOR (gestor_camas, gestora_servicio, superadmin, administrador).
-  // Los gestores son los administradores clínicos de camas y novedades del paciente.
+  // Permisos: Solo perfiles con add_edit_procedures pueden registrar/modificar/eliminar novedades
   const canManageNov = (nov) => {
-    if (!user) return false;
-    // Si el usuario autenticado es Gestor o Administrador, tiene acceso total a modificar y eliminar
-    if (isGestor) return true;
-    // Para otros perfiles (si aplicara), solo si coincide con su propia acción registrada
+    if (!user || !canManageProcedures) return false;
+    if (perms.manage_users_roles || perms.edit_case_clinical) return true;
     return isOwnAction(nov);
   };
 
@@ -321,7 +318,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
 
   const handleConfirm = async (e) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (!canSaveCase || isSaving) return;
     const grd = GRD_DATA.find(g => g.id === formData.grdId);
 
     let transferTarget = null;
@@ -412,55 +409,39 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
       <div className="glass-panel modal-content" style={{ maxWidth: '1100px', width: 'min(98vw, 1100px)', height: 'min(95vh, 850px)', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
 
         {/* Header */}
-        <div className="modal-header grd-modal-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.15)', padding: '20px 24px', zIndex: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="avatar" style={{ background: 'rgba(255, 255, 255, 0.18)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.25)' }}>
+        <div className="modal-header grd-modal-header" style={{ padding: '18px 24px', zIndex: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+            <div className="avatar" style={{ background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)' }}>
               <Activity size={20} />
             </div>
-            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '24px' }}>
+            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
               <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0, letterSpacing: '0.02em' }}>
+                <h2 style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                   Gestión de Caso
                 </h2>
-                <p style={{ fontSize: '0.78rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '3px', marginBottom: 0, fontWeight: 500 }}>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '3px', marginBottom: 0, fontWeight: 500 }}>
                   Hab — Cama {bed.id} · {bed.tag || bed.type}
                 </p>
               </div>
               {bed.assignedAt && (
                 <div style={{
-                  padding: '6px 16px', borderRadius: '12px', background: 'rgba(255, 255, 255, 0.15)',
-                  color: '#ffffff', fontSize: '0.85rem', fontWeight: 800,
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px'
+                  padding: '6px 14px', borderRadius: '11px', background: 'var(--tone-info-bg)',
+                  color: 'var(--tone-info-text)', fontSize: '0.85rem', fontWeight: 800,
+                  border: '1px solid var(--tone-info-border)',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px',
+                  fontVariantNumeric: 'tabular-nums'
                 }}>
-                  <span style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', color: 'rgba(255, 255, 255, 0.85)', textTransform: 'uppercase' }}>Días de Estada</span>
-                  <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>{daysOfStay}</span>
+                  <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.05em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Días de Estada</span>
+                  <span style={{ fontSize: '1.35rem', lineHeight: 1 }}>{daysOfStay}</span>
                 </div>
               )}
             </div>
           </div>
           <button
+            type="button"
             className="close-btn"
             onClick={onClose}
-            style={{
-              background: 'rgba(255, 255, 255, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#ffffff',
-              transition: 'all 0.2s ease',
-              width: '36px',
-              height: '36px'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)';
-              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.45)';
-              e.currentTarget.style.color = '#ffffff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-              e.currentTarget.style.color = '#ffffff';
-            }}
+            aria-label="Cerrar gestión de caso"
           >
             <X size={20} />
           </button>
@@ -476,18 +457,18 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
                 {/* 1. IDENTIFICACIÓN */}
-                <div className="glass-panel" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', zIndex: 40 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px' }}>
+                <div className="glass-panel" style={{ padding: '16px', background: 'var(--surface-card)', zIndex: 40 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                     <span style={{ fontSize: '1rem' }}>👤</span>
-                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-color)' }}>Identificación</h4>
+                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent)' }}>Identificación</h4>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div>
-                      <div style={{ fontSize: '0.65rem', color: isGestor ? '#f59e0b' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: isGestor ? 700 : 500 }}>
-                        Paciente {isGestor && '(Editable)'}
+                      <div style={{ fontSize: '0.65rem', color: canEditIdentity ? 'var(--tone-warning-text)' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: canEditIdentity ? 700 : 500 }}>
+                        Paciente {canEditIdentity && '(Editable)'}
                       </div>
-                      {isGestor && !isVisor ? (
+                      {canEditIdentity ? (
                         <input
                           type="text"
                           className="glass-input"
@@ -499,39 +480,39 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                         <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{formData.patient || bed.patient}</div>
                       )}
                       {(bed.nombreSocial || bed.originalWaitingRequest?.nombreSocial) && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--accent-color, #00d4ff)', fontWeight: 600, marginTop: '2px' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 600, marginTop: '2px' }}>
                           <span style={{ fontSize: '0.65rem', opacity: 0.8, textTransform: 'uppercase' }}>Nombre Social: </span>
                           {bed.nombreSocial || bed.originalWaitingRequest?.nombreSocial}
                         </div>
                       )}
                     </div>
 
-                    {/* Fecha y Hora de Ingreso / Acueste (Editable para gestores) */}
+                    {/* Fecha y Hora de Ingreso / Acueste (Editable según permisos) */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                       <div>
-                        <div style={{ fontSize: '0.65rem', color: isGestor ? '#f59e0b' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: isGestor ? 700 : 500 }}>
-                          📅 Fecha Ingreso {isGestor && '(Editable)'}
+                        <div style={{ fontSize: '0.65rem', color: canEditIdentity ? 'var(--tone-warning-text)' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: canEditIdentity ? 700 : 500 }}>
+                          📅 Fecha Ingreso {canEditIdentity && '(Editable)'}
                         </div>
                         <input
                           type="date"
                           className="glass-input"
-                          style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%', ...(isGestor ? { color: '#f59e0b', fontWeight: 600, borderColor: 'rgba(245,158,11,0.4)' } : {}) }}
+                          style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%', ...(canEditIdentity ? { color: 'var(--tone-warning-text)', fontWeight: 600, borderColor: 'var(--tone-warning-border)', background: 'var(--tone-warning-bg)' } : {}) }}
                           value={customAssignDate}
                           onChange={e => setCustomAssignDate(e.target.value)}
-                          disabled={!isGestor || isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.65rem', color: isGestor ? '#f59e0b' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: isGestor ? 700 : 500 }}>
-                          🕐 Hora Ingreso {isGestor && '(Editable)'}
+                        <div style={{ fontSize: '0.65rem', color: canEditIdentity ? 'var(--tone-warning-text)' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: canEditIdentity ? 700 : 500 }}>
+                          🕐 Hora Ingreso {canEditIdentity && '(Editable)'}
                         </div>
                         <input
                           type="time"
                           className="glass-input"
-                          style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%', ...(isGestor ? { color: '#f59e0b', fontWeight: 600, borderColor: 'rgba(245,158,11,0.4)' } : {}) }}
+                          style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%', ...(canEditIdentity ? { color: 'var(--tone-warning-text)', fontWeight: 600, borderColor: 'var(--tone-warning-border)', background: 'var(--tone-warning-bg)' } : {}) }}
                           value={customAssignTime}
                           onChange={e => setCustomAssignTime(e.target.value)}
-                          disabled={!isGestor || isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                     </div>
@@ -545,7 +526,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                           style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
                           value={formData.rut}
                           onChange={e => setFormData(prev => ({ ...prev, rut: formatRut(e.target.value) }))}
-                          disabled={isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                       <div>
@@ -570,7 +551,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                             }
                             setFormData(prev => ({ ...prev, fechaNacimiento: val, age: computedAge }));
                           }}
-                          disabled={isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                     </div>
@@ -581,8 +562,8 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                         <div style={{ fontWeight: 600, fontSize: '0.8rem', marginTop: '6px' }}>{formatAgeDetailed(formData.fechaNacimiento, formData.age)}</div>
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.65rem', color: isGestor ? '#f59e0b' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px' }}>Sexo</div>
-                        {isGestor && !isVisor ? (
+                        <div style={{ fontSize: '0.65rem', color: canEditIdentity ? 'var(--tone-warning-text)' : 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '2px', fontWeight: canEditIdentity ? 700 : 500 }}>Sexo</div>
+                        {canEditIdentity ? (
                           <select
                             className="glass-input"
                             style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
@@ -609,7 +590,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                           style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
                           value={formData.comuna}
                           onChange={e => setFormData(prev => ({ ...prev, comuna: e.target.value }))}
-                          disabled={isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                       <div>
@@ -620,7 +601,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                           style={{ padding: '4px 8px', fontSize: '0.8rem', width: '100%' }}
                           value={formData.prevision}
                           onChange={e => setFormData(prev => ({ ...prev, prevision: e.target.value }))}
-                          disabled={isVisor}
+                          disabled={!canEditIdentity}
                         />
                       </div>
                       <div style={{ gridColumn: 'span 2' }}>
@@ -630,7 +611,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                           style={{ padding: '6px 8px', fontSize: '0.8rem', width: '100%', minHeight: '50px', resize: 'vertical', fontFamily: 'inherit' }}
                           value={formData.dxPrincipal || ''}
                           onChange={e => setFormData(prev => ({ ...prev, dxPrincipal: e.target.value }))}
-                          disabled={isVisor}
+                          disabled={!canEditClinical}
                           placeholder="Descripción clínica del cuadro principal..."
                           rows={2}
                         />
@@ -641,13 +622,13 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                       <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '4px' }}>Destino (Unidad Requerida) / Serv. Acueste</div>
                       <select
                         className="glass-input"
-                        style={{ padding: '6px 10px', fontSize: '0.8rem', width: '100%', background: 'var(--inset-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}
+                        style={{ padding: '6px 10px', fontSize: '0.8rem', width: '100%' }}
                         value={formData.destino}
                         onChange={e => setFormData(prev => ({ ...prev, destino: e.target.value }))}
-                        disabled={isVisor}
+                        disabled={!canEditClinical}
                       >
                         {['UCI', 'UTI', 'Cuidados Medios', 'GINE/PUERPERIO', 'Neonatología', 'Infantil', 'Básico'].map(d => (
-                          <option key={d} value={d} style={{ background: '#1e1b4b', color: '#fff' }}>{d}</option>
+                          <option key={d} value={d}>{d}</option>
                         ))}
                       </select>
                     </div>
@@ -655,10 +636,10 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                 </div>
 
                 {/* 2. ESPECIALIDAD TRATANTE ACTUAL */}
-                <div className="glass-panel" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', zIndex: 30 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px' }}>
+                <div className="glass-panel" style={{ padding: '16px', background: 'var(--surface-card)', zIndex: 30 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                     <span style={{ fontSize: '1rem' }}>🩺</span>
-                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-color)' }}>Especialidad Tratante</h4>
+                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent)' }}>Especialidad Tratante</h4>
                   </div>
                   <MultiSearchableSelect
                     options={ESPECIALIDADES_TRATANTES.map(e => ({ value: e, label: e }))}
@@ -666,15 +647,15 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                     onChange={(val) => setFormData(prev => ({ ...prev, especialidadTratante: val }))}
                     placeholder="Buscar especialidad tratante..."
                     maxSelections={2}
-                    disabled={isVisor}
+                    disabled={!canEditClinical}
                   />
                 </div>
 
                 {/* 3. AISLAMIENTO (PRECAUCIONES) */}
-                <div className="glass-panel" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', zIndex: 20 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px' }}>
+                <div className="glass-panel" style={{ padding: '16px', background: 'var(--surface-card)', zIndex: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                     <span style={{ fontSize: '1rem' }}>🛡️</span>
-                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-color)' }}>Aislamiento</h4>
+                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent)' }}>Aislamiento</h4>
                   </div>
                   <MultiSearchableSelect
                     options={[
@@ -687,7 +668,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                     value={formData.aislamiento}
                     onChange={(val) => setFormData(prev => ({ ...prev, aislamiento: val }))}
                     placeholder="Seleccionar precaución..."
-                    disabled={isVisor}
+                    disabled={!canEditClinical}
                   />
                 </div>
 
@@ -696,19 +677,19 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                   const pendingICs = (bed.interconsultas || []).filter(ic => ic.estado === 'pendiente');
                   if (pendingICs.length === 0) return null;
                   return (
-                    <div className="glass-panel" style={{ padding: '16px', background: 'rgba(168, 85, 247, 0.05)', border: '1px solid rgba(168, 85, 247, 0.2)', zIndex: 15 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid rgba(168, 85, 247, 0.2)', paddingBottom: '8px' }}>
+                    <div className="glass-panel" style={{ padding: '16px', background: 'var(--tone-violet-bg)', border: '1px solid var(--tone-violet-border)', zIndex: 15 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--tone-violet-border)', paddingBottom: '8px' }}>
                         <span style={{ fontSize: '1rem' }}>📋</span>
-                        <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#a855f7' }}>
+                        <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--tone-violet-text)' }}>
                           IC Pendientes ({pendingICs.length})
                         </h4>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {pendingICs.map((ic, i) => (
-                          <div key={i} style={{ background: 'rgba(255,255,255,0.02)', padding: '10px', borderRadius: '8px', border: '1px solid var(--glass-border)' }}>
+                          <div key={i} style={{ background: 'var(--surface-card)', padding: '10px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>{ic.especialidadDestino}</div>
                             <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', marginBottom: '2px' }}>
-                              <span style={{ color: '#a855f7' }}>{ic.tipoRequerimiento}</span> {ic.priorizacion ? `· ${ic.priorizacion}` : ''}
+                              <span style={{ color: 'var(--tone-violet-text)', fontWeight: 600 }}>{ic.tipoRequerimiento}</span> {ic.priorizacion ? `· ${ic.priorizacion}` : ''}
                             </div>
                             <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
                               Sol: {new Date(ic.solicitadaAt).toLocaleString('es-CL')}
@@ -726,9 +707,9 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                 marginTop: '8px',
                                 width: '100%',
                                 padding: '6px 12px',
-                                background: 'rgba(168, 85, 247, 0.15)',
-                                border: '1px solid rgba(168, 85, 247, 0.4)',
-                                color: '#d8b4fe',
+                                background: 'var(--tone-violet-bg)',
+                                border: '1px solid var(--tone-violet-border)',
+                                color: 'var(--tone-violet-text)',
                                 borderRadius: '6px',
                                 fontSize: '0.7rem',
                                 fontWeight: 700,
@@ -737,15 +718,13 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 gap: '4px',
-                                transition: 'all 0.2s'
+                                transition: 'opacity 0.16s ease'
                               }}
-                              onMouseEnter={e => e.currentTarget.style.background = 'rgba(168, 85, 247, 0.25)'}
-                              onMouseLeave={e => e.currentTarget.style.background = 'rgba(168, 85, 247, 0.15)'}
                             >
                               <Eye size={12} /> Ver Interconsulta
                             </button>
-                            {(user?.role === 'administrador' || user?.role === 'Médico') && (
-                              <div style={{ marginTop: '8px', fontSize: '0.7rem', color: '#f59e0b', fontStyle: 'italic', lineHeight: 1.2 }}>
+                            {canResolveIC && (
+                              <div style={{ marginTop: '8px', fontSize: '0.7rem', color: 'var(--tone-warning-text)', fontStyle: 'italic', lineHeight: 1.2 }}>
                                 Para resolver o desestimar, diríjase al <b>Panel de Interconsultas</b>.
                               </div>
                             )}
@@ -756,66 +735,77 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                   );
                 })()}
 
-                {/* 4. ACCIONES RÁPIDAS */}
-                <div className="glass-panel" style={{ padding: '16px', background: 'rgba(255,255,255,0.02)', zIndex: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px' }}>
-                    <span style={{ fontSize: '1rem' }}>⚡</span>
-                    <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-color)' }}>Acciones Rápidas</h4>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="glass-button"
-                      style={{
-                        justifyContent: 'space-between',
-                        padding: '10px 12px',
-                        fontSize: '0.78rem',
-                        borderColor: 'rgba(168,85,247,0.3)',
-                        background: 'rgba(168,85,247,0.03)'
-                      }}
-                      onClick={() => onDischargeRequest ? onDischargeRequest(bed) : null}
-                    >
-                      <span>🚪 Dar Alta Médica</span>
-                      <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>➔</span>
-                    </button>
+                {/* 4. ACCIONES RÁPIDAS (solo las autorizadas para el perfil) */}
+                {(canDischargeInpatient || canRequestIC || canTransferBed) && (
+                  <div className="glass-panel" style={{ padding: '16px', background: 'var(--surface-card)', zIndex: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
+                      <span style={{ fontSize: '1rem' }}>⚡</span>
+                      <h4 style={{ margin: 0, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent)' }}>Acciones Rápidas</h4>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {canDischargeInpatient && (
+                        <button
+                          type="button"
+                          className="glass-button"
+                          style={{
+                            justifyContent: 'space-between',
+                            padding: '10px 12px',
+                            fontSize: '0.78rem',
+                            borderColor: 'var(--tone-violet-border)',
+                            background: 'var(--tone-violet-bg)',
+                            color: 'var(--tone-violet-text)'
+                          }}
+                          onClick={() => onDischargeRequest ? onDischargeRequest(bed) : null}
+                        >
+                          <span>🚪 Dar Alta Médica</span>
+                          <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>➔</span>
+                        </button>
+                      )}
 
-                    <button
-                      type="button"
-                      className="glass-button"
-                      style={{
-                        justifyContent: 'space-between',
-                        padding: '10px 12px',
-                        fontSize: '0.78rem',
-                        borderColor: 'rgba(59,130,246,0.3)',
-                        background: 'rgba(59,130,246,0.03)'
-                      }}
-                      onClick={() => onRequestIC ? onRequestIC(bed) : null}
-                    >
-                      <span>📋 Interconsulta</span>
-                      <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>+</span>
-                    </button>
+                      {canRequestIC && (
+                        <button
+                          type="button"
+                          className="glass-button"
+                          style={{
+                            justifyContent: 'space-between',
+                            padding: '10px 12px',
+                            fontSize: '0.78rem',
+                            borderColor: 'var(--tone-info-border)',
+                            background: 'var(--tone-info-bg)',
+                            color: 'var(--tone-info-text)'
+                          }}
+                          onClick={() => onRequestIC ? onRequestIC(bed) : null}
+                        >
+                          <span>📋 Interconsulta</span>
+                          <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>+</span>
+                        </button>
+                      )}
 
-                    <button
-                      type="button"
-                      className="glass-button"
-                      style={{
-                        justifyContent: 'space-between',
-                        padding: '10px 12px',
-                        fontSize: '0.78rem',
-                        borderColor: formData.showTransferPanel ? 'var(--accent-color)' : 'rgba(255,255,255,0.1)',
-                        background: formData.showTransferPanel ? 'rgba(59,130,246,0.1)' : 'rgba(255,255,255,0.02)'
-                      }}
-                      onClick={() => setFormData(prev => ({ ...prev, showTransferPanel: !prev.showTransferPanel }))}
-                    >
-                      <span>🔄 Traslado de Paciente</span>
-                      <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>{formData.showTransferPanel ? '▼' : '▲'}</span>
-                    </button>
+                      {canTransferBed && (
+                        <button
+                          type="button"
+                          className="glass-button"
+                          style={{
+                            justifyContent: 'space-between',
+                            padding: '10px 12px',
+                            fontSize: '0.78rem',
+                            borderColor: formData.showTransferPanel ? 'var(--accent-border)' : 'var(--border-light)',
+                            background: formData.showTransferPanel ? 'var(--accent-dim)' : 'var(--surface-inset)',
+                            color: formData.showTransferPanel ? 'var(--accent)' : 'var(--text-primary)'
+                          }}
+                          onClick={() => setFormData(prev => ({ ...prev, showTransferPanel: !prev.showTransferPanel }))}
+                        >
+                          <span>🔄 Traslado de Paciente</span>
+                          <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>{formData.showTransferPanel ? '▼' : '▲'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
               </div>
 
-              {/* Right Column - GRD oculto para gestora_servicio */}
+              {/* Right Column */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
                 {/* A. GESTIÓN CLÍNICA (GRD) */}
@@ -835,6 +825,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                       onChange={(val) => setFormData(prev => ({ ...prev, diagnosis: val }))}
                       placeholder="Buscar diagnósticos CIE-10..."
                       maxSelections={5}
+                      disabled={!canEditClinical}
                     />
                   </div>
 
@@ -847,6 +838,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                       value={formData.grdId}
                       onChange={handleGrdChange}
                       placeholder="Seleccione GRD..."
+                      disabled={!canEditClinical}
                     />
                   </div>
 
@@ -869,12 +861,12 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                 fontSize: '0.75rem',
                                 fontWeight: 700,
                                 borderRadius: '8px',
-                                cursor: formData.grdId ? 'pointer' : 'not-allowed',
-                                opacity: formData.grdId ? 1 : 0.5,
+                                cursor: (canEditClinical && formData.grdId) ? 'pointer' : 'not-allowed',
+                                opacity: (canEditClinical && formData.grdId) ? 1 : 0.5,
                                 transition: 'all 0.2s ease'
                               }}
-                              onClick={() => handleSeverityChange(level)}
-                              disabled={!formData.grdId}
+                              onClick={() => canEditClinical && handleSeverityChange(level)}
+                              disabled={!canEditClinical || !formData.grdId}
                             >
                               {level === 1 ? 'Menor' : level === 2 ? 'Moderada' : 'Mayor'}
                             </button>
@@ -902,8 +894,9 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                             value={formData.projectedDays}
                             onChange={handleChangeDays}
                             className="glass-input"
-                            style={{ width: '70px', padding: '5px 8px', textAlign: 'center', fontWeight: 600, color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.01)', borderColor: 'rgba(255,255,255,0.08)' }}
+                            style={{ width: '70px', padding: '5px 8px', textAlign: 'center', fontWeight: 600, color: 'var(--text-primary)' }}
                             min="0"
+                            disabled={!canEditClinical}
                           />
                           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>días (histórico referencial)</span>
                         </div>
@@ -915,7 +908,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                 {/* fin GRD */}
 
                 {/* B. SECCIÓN OPCIONAL: TRASLADO DE PACIENTE (COLLAPSIBLE) */}
-                {formData.showTransferPanel && (
+                {canTransferBed && formData.showTransferPanel && (
                   <div className="glass-panel" style={{ padding: '20px', border: '1px solid var(--accent-color)', boxShadow: 'var(--shadow-glow)', zIndex: 30 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
                       <span style={{ fontSize: '1.1rem' }}>🔄</span>
@@ -973,7 +966,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
 
                           if (tBed && currentTag !== targetTag) {
                             return (
-                              <div style={{ marginTop: '12px', padding: '10px 12px', background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.4)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', fontSize: '0.8rem' }}>
+                              <div style={{ marginTop: '12px', padding: '10px 12px', background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--tone-warning-text)', fontSize: '0.8rem', fontWeight: 600 }}>
                                 <span style={{ fontSize: '1rem' }}>⚠️</span>
                                 Incompatibilidad: {bed.bedTypeRequired || currentTag} vs {targetTag}.
                               </div>
@@ -993,33 +986,36 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                     <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)' }}>Procedimientos y Novedades</h3>
                   </div>
 
-                  {/* Input de Registro */}
-                  <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-                    <input
-                      type="text"
-                      className="glass-input"
-                      style={{ flex: 1 }}
-                      placeholder="Registrar nuevo procedimiento o novedad del estado del paciente..."
-                      value={newNovedadText}
-                      onChange={e => setNewNovedadText(e.target.value)}
-                      disabled={isSavingNovedad}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' && !isSavingNovedad) {
-                          e.preventDefault();
-                          handleAddNovedad();
-                        }
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="glass-button primary"
-                      style={{ padding: '0 16px', fontSize: '0.8rem', opacity: isSavingNovedad ? 0.6 : 1, cursor: isSavingNovedad ? 'not-allowed' : 'pointer' }}
-                      onClick={handleAddNovedad}
-                      disabled={isSavingNovedad}
-                    >
-                      {isSavingNovedad ? 'Guardando...' : 'Registrar'}
-                    </button>
-                  </div>
+                  {/* Input de Registro (solo perfiles con permiso de evoluciones/procedimientos) */}
+                  {canManageProcedures && (
+                    <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
+                      <input
+                        type="text"
+                        className="glass-input"
+                        style={{ flex: 1 }}
+                        placeholder="Registrar nuevo procedimiento o novedad del estado del paciente..."
+                        value={newNovedadText}
+                        onChange={e => setNewNovedadText(e.target.value)}
+                        disabled={isSavingNovedad}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' && !isSavingNovedad) {
+                            e.preventDefault();
+                            if (e.isComposing || e.keyCode === 229) return;
+                            handleAddNovedad();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="glass-button primary"
+                        style={{ padding: '0 16px', fontSize: '0.8rem', opacity: isSavingNovedad ? 0.6 : 1, cursor: isSavingNovedad ? 'not-allowed' : 'pointer' }}
+                        onClick={handleAddNovedad}
+                        disabled={isSavingNovedad}
+                      >
+                        {isSavingNovedad ? 'Guardando...' : 'Registrar'}
+                      </button>
+                    </div>
+                  )}
 
                   {/* Lista de Registros */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '200px', overflowY: 'auto', paddingRight: '4px' }}>
@@ -1027,7 +1023,7 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                       if (isLoadingProcedures) {
                         return (
                           <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.82rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                            <div className="spinner" style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.2)', borderTopColor: '#38bdf8', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                            <div className="spinner" style={{ width: '16px', height: '16px', border: '2px solid var(--border-light)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                             <span>Cargando novedades del paciente...</span>
                           </div>
                         );
@@ -1045,14 +1041,14 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                           key={nov.id}
                           style={{
                             padding: '10px 12px',
-                            background: 'rgba(255,255,255,0.02)',
-                            border: '1px solid var(--glass-border)',
+                            background: 'var(--surface-inset)',
+                            border: '1px solid var(--border-subtle)',
                             borderRadius: '10px',
                             fontSize: '0.8rem'
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px', fontSize: '0.72rem' }}>
-                            <span style={{ fontWeight: 700, color: 'var(--accent-color)' }}>
+                            <span style={{ fontWeight: 700, color: 'var(--accent)' }}>
                               👤 {nov.usuario || 'Personal Clínico'} ({nov.rol || 'Clínico'})
                             </span>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
@@ -1064,9 +1060,9 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                     onClick={() => handleStartEdit(nov)}
                                     title="Modificar esta novedad"
                                     style={{
-                                      background: 'rgba(56, 189, 248, 0.12)',
-                                      color: '#38bdf8',
-                                      border: '1px solid rgba(56, 189, 248, 0.35)',
+                                      background: 'var(--tone-info-bg)',
+                                      color: 'var(--tone-info-text)',
+                                      border: '1px solid var(--tone-info-border)',
                                       borderRadius: '5px',
                                       padding: '2px 7px',
                                       fontSize: '0.66rem',
@@ -1075,10 +1071,8 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: '3px',
-                                      transition: 'all 0.15s ease'
+                                      transition: 'opacity 0.15s ease'
                                     }}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.22)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.12)'; }}
                                   >
                                     <Pencil size={10} /> Modificar
                                   </button>
@@ -1087,9 +1081,9 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                     onClick={() => handleDeleteNov(nov.id)}
                                     title="Eliminar esta novedad"
                                     style={{
-                                      background: 'rgba(239, 68, 68, 0.12)',
-                                      color: '#f87171',
-                                      border: '1px solid rgba(239, 68, 68, 0.35)',
+                                      background: 'var(--tone-danger-bg)',
+                                      color: 'var(--tone-danger-text)',
+                                      border: '1px solid var(--tone-danger-border)',
                                       borderRadius: '5px',
                                       padding: '2px 7px',
                                       fontSize: '0.66rem',
@@ -1098,10 +1092,8 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: '3px',
-                                      transition: 'all 0.15s ease'
+                                      transition: 'opacity 0.15s ease'
                                     }}
-                                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.22)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.12)'; }}
                                   >
                                     <Trash2 size={10} /> Eliminar
                                   </button>
@@ -1158,17 +1150,184 @@ export default function EditGrdModal({ bed, procedures = [], isLoadingProcedures
                   </div>
                 </div>
 
+                {/* D. TRAZABILIDAD DE MOVIMIENTOS INTERMEDIOS (SAIP / PABELLÓN) Y EVOLUCIÓN DEL CASO */}
+                {(() => {
+                  const movs = Array.isArray(bed.movimientosIntermedios) && bed.movimientosIntermedios.length > 0
+                    ? bed.movimientosIntermedios
+                    : (Array.isArray(bed.originalWaitingRequest?.movimientosIntermedios) ? bed.originalWaitingRequest.movimientosIntermedios : []);
+                  const interNotes = Array.isArray(bed.notasIntermedias) && bed.notasIntermedias.length > 0
+                    ? bed.notasIntermedias
+                    : (Array.isArray(bed.originalWaitingRequest?.notasIntermedias) ? bed.originalWaitingRequest.notasIntermedias : []);
+                  const evs = Array.isArray(bed.evolutions) && bed.evolutions.length > 0
+                    ? bed.evolutions
+                    : (Array.isArray(bed.originalWaitingRequest?.evolutions) ? bed.originalWaitingRequest.evolutions : []);
+
+                  const fmtIso = (iso) => {
+                    if (!iso) return '—';
+                    const d = new Date(iso);
+                    return isNaN(d.getTime()) ? String(iso) : d.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                  };
+
+                  return (
+                    <div className="glass-panel" style={{ padding: '20px', zIndex: 15, borderColor: movs.length > 0 || interNotes.length > 0 ? 'var(--tone-violet-border)' : undefined }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '14px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '1.1rem' }}>🔄</span>
+                          <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: 'var(--tone-violet-text)' }}>
+                            Trazabilidad de Movimientos Intermedios y Evolución del Caso
+                          </h3>
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          {movs.length > 0 && (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-text)', border: '1px solid var(--tone-violet-border)' }}>
+                              {movs.length} {movs.length === 1 ? 'paso SAIP/Pabellón' : 'pasos SAIP/Pabellón'}
+                            </span>
+                          )}
+                          {interNotes.length > 0 && (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)' }}>
+                              {interNotes.length} {interNotes.length === 1 ? 'anotación previa' : 'anotaciones previas'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {movs.length === 0 && interNotes.length === 0 && evs.length === 0 ? (
+                        <div style={{ padding: '16px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                          Sin movimientos intermedios ni evoluciones previas registradas para este caso.
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '260px', overflowY: 'auto', paddingRight: '4px' }}>
+                          {/* 1. Movimientos por SAIP / Pabellón-Recuperación */}
+                          {movs.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--tone-violet-text)' }}>
+                                Pasos por Unidades Intermedias (No DEIS)
+                              </div>
+                              {movs.map((m, idx) => {
+                                const isSaip = m.sector === 'SAIP';
+                                return (
+                                  <div
+                                    key={m.id || idx}
+                                    style={{
+                                      padding: '9px 12px',
+                                      borderRadius: '10px',
+                                      background: isSaip ? 'var(--tone-violet-bg)' : 'var(--tone-warning-bg)',
+                                      border: `1px solid ${isSaip ? 'var(--tone-violet-border)' : 'var(--tone-warning-border)'}`,
+                                      fontSize: '0.76rem',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '3px'
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                      <strong style={{ color: isSaip ? 'var(--tone-violet-text)' : 'var(--tone-warning-text)' }}>
+                                        {isSaip ? '🩺' : '🏥'} {m.unitLabel || m.unitId} ({m.sector})
+                                      </strong>
+                                      <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                        Permanencia: {formatMonitoringDuration(m.enteredAt, m.exitedAt)}
+                                      </span>
+                                    </div>
+                                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                                      Ingreso: <strong style={{ color: 'var(--text-primary)' }}>{fmtIso(m.enteredAt)}</strong>
+                                      {m.exitedAt ? (
+                                        <> · Salida: <strong style={{ color: 'var(--tone-success-text)' }}>{fmtIso(m.exitedAt)}</strong></>
+                                      ) : (
+                                        <> · <strong style={{ color: isSaip ? 'var(--tone-violet-text)' : 'var(--tone-warning-text)' }}>En curso (conserva cama DEIS)</strong></>
+                                      )}
+                                    </div>
+                                    {m.exitReason && (
+                                      <div style={{ fontSize: '0.72rem', color: 'var(--tone-info-text)' }}>
+                                        Motivo / Destino: <strong>{m.exitReason}</strong>
+                                      </div>
+                                    )}
+                                    {m.observaciones && (
+                                      <div style={{ fontSize: '0.72rem', color: 'var(--text-primary)' }}>Obs: {m.observaciones}</div>
+                                    )}
+                                    {m.user && (
+                                      <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)' }}>Registrado por: {m.user}</div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {/* 2. Bitácora de Anotaciones Clínicas en Espera Intermedia */}
+                          {interNotes.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--tone-info-text)' }}>
+                                Anotaciones Clínicas en Espera Intermedia
+                              </div>
+                              {interNotes.map((n, idx) => (
+                                <div
+                                  key={n.id || idx}
+                                  style={{
+                                    padding: '8px 11px',
+                                    borderRadius: '9px',
+                                    background: 'var(--tone-info-bg)',
+                                    border: '1px solid var(--tone-info-border)',
+                                    fontSize: '0.76rem'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '3px', fontSize: '0.7rem' }}>
+                                    <span style={{ fontWeight: 700, color: 'var(--tone-info-text)' }}>
+                                      👤 {n.usuario} ({n.rol || 'Clínico'}) · {n.unidad || n.sector}
+                                    </span>
+                                    <span style={{ color: 'var(--text-secondary)' }}>🕒 {n.fecha}</span>
+                                  </div>
+                                  <div style={{ color: 'var(--text-primary)', lineHeight: 1.4 }}>{n.contenido}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* 3. Línea de tiempo de Evoluciones e Hitos del Caso */}
+                          {evs.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>
+                                Historial de Hitos y Evoluciones del Caso ({evs.length})
+                              </div>
+                              {evs.map((ev, idx) => (
+                                <div
+                                  key={ev.id || idx}
+                                  style={{
+                                    padding: '7px 10px',
+                                    borderRadius: '8px',
+                                    background: 'var(--surface-inset)',
+                                    border: '1px solid var(--border-subtle)',
+                                    fontSize: '0.75rem'
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '2px', fontSize: '0.68rem', color: 'var(--text-secondary)' }}>
+                                    <strong style={{ color: 'var(--accent)' }}>{ev.user || 'Sistema'}</strong>
+                                    <span>{ev.timestamp || ''}</span>
+                                  </div>
+                                  <div style={{ color: 'var(--text-primary)', lineHeight: 1.38 }}>{ev.note}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
               </div>
 
             </div>
           </div>
 
           {/* Modal Actions */}
-          <div className="modal-actions" style={{ background: 'var(--panel-bg)', borderTop: '1px solid var(--glass-border)', padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-            <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ background: '#4c1d95', color: '#fff', border: 'none', opacity: isSaving ? 0.5 : 1 }}>Cancelar</button>
-            <button type="submit" className="glass-button primary" disabled={isSaving} style={{ background: '#0891b2', color: '#fff', border: 'none', opacity: isSaving ? 0.6 : 1, cursor: isSaving ? 'not-allowed' : 'pointer' }}>
-              <Save size={18} /> {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+          <div className="modal-actions" style={{ background: 'var(--surface-modal-header)', borderTop: '1px solid var(--border-subtle)', padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '12px', margin: 0 }}>
+            <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ opacity: isSaving ? 0.5 : 1 }}>
+              {canSaveCase ? 'Cancelar' : 'Cerrar'}
             </button>
+            {canSaveCase && (
+              <button type="submit" className="glass-button primary" disabled={isSaving} style={{ opacity: isSaving ? 0.6 : 1, cursor: isSaving ? 'not-allowed' : 'pointer' }}>
+                <Save size={18} /> {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+              </button>
+            )}
           </div>
 
         </form>

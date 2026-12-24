@@ -6,6 +6,7 @@ import './DatabasePanel.css';
 import { matchesSearch } from '../utils/search';
 import { formatAgeDetailed } from '../utils/age';
 import ActualizacionPill from './ActualizacionPill';
+import { getPermissions } from '../utils/permissions';
 
 const formatDateToDDMMYYYY = (dateVal) => {
   if (!dateVal) return '—';
@@ -107,11 +108,11 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
         return a.localeCompare(b);
       });
       sectors.forEach(sector => {
-        const rooms = [...(bedsData[floor][sector] || [])].sort((a, b) =>
+        const rooms = (bedsData[floor][sector] || []).toSorted((a, b) =>
           String(a.roomId).localeCompare(String(b.roomId), undefined, { numeric: true })
         );
         rooms.forEach(room => {
-          const beds = [...(room.beds || [])].sort((a, b) =>
+          const beds = (room.beds || []).toSorted((a, b) =>
             String(a.id).localeCompare(String(b.id), undefined, { numeric: true })
           );
           beds.forEach(bed => {
@@ -134,6 +135,9 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
                 dxList = [...dxList, ...p.diagnostics];
               }
               const uniqueDx = [...new Set(dxList.filter(Boolean))].join(' | ');
+              const dxPrincipalDescriptivo = String(
+                p.dxPrincipal || p.originalWaitingRequest?.dxPrincipal || ''
+              ).trim() || 'No registrado';
 
               // Helper for specialties
               let specs = [];
@@ -279,6 +283,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
                 run: p.rut || '—',
                 edad: formatAgeDetailed(p.fechaNacimiento, p.age || p.edad),
                 diagnosticos: uniqueDx || 'No registrado',
+                dxPrincipalDescriptivo,
                 especialidades: uniqueSpecs || 'No asignada',
                 actualizacion: updates,
                 comuna: p.comuna || '—'
@@ -317,6 +322,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
       'NOMBRE',
       'RUN',
       'DIAGNÓSTICOS',
+      'DIAGNÓSTICO PRINCIPAL DESCRIPTIVO',
       'ESPECIALIDADES',
       'ACTUALIZACIÓN',
       'ESTADA',
@@ -333,6 +339,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
       row.nombre || '',
       row.run || '',
       row.diagnosticos || '',
+      row.dxPrincipalDescriptivo || '',
       row.especialidades || '',
       Array.isArray(row.actualizacion)
         ? row.actualizacion.map(act => `${act.texto}   ${act.fecha}`).join('\n')
@@ -355,12 +362,13 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
     wscols[4].wch = 35; // Nombre
     wscols[5].wch = 35; // RUN
     wscols[6].wch = 50; // Diagnósticos
-    wscols[7].wch = 30; // Especialidades
-    wscols[8].wch = 60; // Actualización
-    wscols[9].wch = 20; // Estada
-    wscols[10].wch = 20; // Precauciones
-    wscols[11].wch = 20; // Edad
-    wscols[12].wch = 20; // Comuna
+    wscols[7].wch = 45; // Diagnóstico Principal Descriptivo
+    wscols[8].wch = 30; // Especialidades
+    wscols[9].wch = 60; // Actualización
+    wscols[10].wch = 20; // Estada
+    wscols[11].wch = 20; // Precauciones
+    wscols[12].wch = 20; // Edad
+    wscols[13].wch = 20; // Comuna
     ws['!cols'] = wscols;
 
     // Exportar archivo físico
@@ -398,30 +406,30 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
         </div>
       </div>
 
-      {/* ── Sección de limpieza de base de datos — solo visible para superadmin ── */}
-      {(userRole === 'superadmin' || userRole === 'administrador') && onUpdateBlockLog && (
+      {/* ── Sección de limpieza de base de datos — perfiles con regularización de bloqueos ── */}
+      {getPermissions(userRole).edit_blocked_log && onUpdateBlockLog && (
         <div className="hide-on-print" style={{
           margin: '0 0 16px 0',
-          padding: '14px 18px',
+          padding: '12px 16px',
           borderRadius: 12,
-          background: orphanCount > 0 ? 'rgba(239,68,68,0.07)' : 'rgba(34,197,94,0.05)',
-          border: `1px solid ${orphanCount > 0 ? 'rgba(239,68,68,0.25)' : 'rgba(34,197,94,0.2)'}`,
+          background: orphanCount > 0 ? 'var(--tone-danger-bg)' : 'var(--tone-success-bg)',
+          border: `1px solid ${orphanCount > 0 ? 'var(--tone-danger-border)' : 'var(--tone-success-border)'}`,
           display: 'flex',
           alignItems: 'center',
           gap: 14,
           flexWrap: 'wrap'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {orphanCount > 0
-              ? <AlertTriangle size={18} color="#ef4444" />
-              : <CheckCircle size={18} color="#22c55e" />}
+              ? <AlertTriangle size={18} style={{ color: 'var(--tone-danger-text)', flexShrink: 0 }} />
+              : <CheckCircle size={18} style={{ color: 'var(--tone-success-text)', flexShrink: 0 }} />}
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: orphanCount > 0 ? '#fca5a5' : '#86efac' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: orphanCount > 0 ? 'var(--tone-danger-text)' : 'var(--tone-success-text)' }}>
                 {orphanCount > 0
                   ? `${orphanCount} registro${orphanCount !== 1 ? 's' : ''} de bloqueo huérfano${orphanCount !== 1 ? 's' : ''} detectado${orphanCount !== 1 ? 's' : ''}`
                   : 'Base de datos de bloqueos íntegra'}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: 2 }}>
                 {orphanCount > 0
                   ? 'Camas que figuran bloqueadas en el registro pero ya están disponibles en el sistema. Corrija para limpiar el informe.'
                   : 'No se detectaron bloqueos sin cerrar para camas actualmente disponibles.'}
@@ -429,33 +437,37 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
             </div>
           </div>
           {cleanupResult && (
-            <div style={{ fontSize: '0.78rem', color: '#86efac', fontWeight: 600 }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--tone-success-text)', fontWeight: 700 }}>
               ✔ {cleanupResult.fixed}/{cleanupResult.total} corregidos
             </div>
           )}
           {orphanCount > 0 && (
             <button
+              type="button"
               className="glass-button"
               onClick={handleCleanupOrphans}
               disabled={cleanupRunning}
               style={{
                 marginLeft: 'auto',
                 display: 'flex', alignItems: 'center', gap: 6,
-                background: 'rgba(239,68,68,0.12)',
-                color: '#fca5a5',
-                border: '1px solid rgba(239,68,68,0.3)',
-                opacity: cleanupRunning ? 0.6 : 1,
-                cursor: cleanupRunning ? 'not-allowed' : 'pointer',
+                background: 'var(--tone-danger-bg)',
+                color: 'var(--tone-danger-text)',
+                border: '1px solid var(--tone-danger-border)',
                 fontSize: '0.8rem', fontWeight: 700, padding: '8px 16px', borderRadius: 8
               }}
             >
               <Wrench size={14} />
-              {cleanupRunning ? 'Limpiando...' : 'Limpiar Registros Huérfanos'}
+              {cleanupRunning ? 'Limpiando…' : 'Limpiar Registros Huérfanos'}
             </button>
           )}
         </div>
       )}
-      <div className="database-table-wrapper glass-panel printable-table-wrapper">
+      <div
+        className="database-table-wrapper glass-panel printable-table-wrapper"
+        tabIndex={0}
+        role="region"
+        aria-label="Tabla de Base de Datos Entrega Turnos"
+      >
         <table className="db-table">
           <thead>
             <tr>
@@ -469,6 +481,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
               <th>RUN</th>
               <th>EDAD</th>
               <th>DIAGNÓSTICOS</th>
+              <th>DIAGNÓSTICO PRINCIPAL DESCRIPTIVO</th>
               <th>ESPECIALIDADES</th>
               <th>ACTUALIZACIÓN</th>
               <th>COMUNA</th>
@@ -492,6 +505,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
                   <td>{row.run}</td>
                   <td>{row.edad}</td>
                   <td className="cell-truncate" title={row.diagnosticos}>{row.diagnosticos}</td>
+                  <td className="cell-truncate" title={row.dxPrincipalDescriptivo}>{row.dxPrincipalDescriptivo}</td>
                   <td>{row.especialidades}</td>
                   <td className="cell-actualizacion">
                     <ActualizacionPill actualizacion={row.actualizacion} />
@@ -501,7 +515,7 @@ export default function DatabasePanel({ bedsData, procedures = [], blockLog = []
               ))
             ) : (
               <tr>
-                <td colSpan="13" className="db-empty">
+                <td colSpan="14" className="db-empty">
                   No se encontraron pacientes que coincidan con la búsqueda.
                 </td>
               </tr>

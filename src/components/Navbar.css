@@ -1,9 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════
-   Navbar.css — Horizontal Top Navigation Bar
-   Glassmorphism · Smooth Dropdowns · Antigravity Design System
+   Navbar.css — Barra de Navegación Institucional
+   Unificada para Clínico Nocturno y Clínico Día (cero transparencia)
 ═══════════════════════════════════════════════════════════════ */
 
-/* ── Wrapper ────────────────────────────────────────────────── */
 .navbar-wrapper {
   display: flex;
   align-items: center;
@@ -11,423 +10,213 @@
   margin: 0 16px;
 }
 
-/* ── Horizontal Menu Container ──────────────────────────────── */
 .navbar-menu {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
-/* ── Menu Item ──────────────────────────────────────────────── */
-.navbar-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
-}
-
-.navbar-item:hover {
-  background: var(--glass-2);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
-  transform: translateY(-1px);
-}
-
-.navbar-item.active {
-  background: var(--accent-dim);
-  border-color: var(--accent-border);
-  color: var(--accent);
-  box-shadow: 0 0 16px rgba(0, 212, 255, 0.08);
-}
-
-.navbar-item.active .navbar-item-icon {
-  color: var(--accent);
-}
-
-/* ── Icon ───────────────────────────────────────────────────── */
-.navbar-item-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  transition: color 0.3s ease, transform 0.3s ease;
-}
-
-.navbar-item:hover .navbar-item-icon {
-  color: var(--accent);
-  transform: scale(1.1);
-}
-
-/* ── Badge ──────────────────────────────────────────────────── */
-.navbar-item-badge {
-  font-size: 0.6rem;
-  font-weight: 800;
-  font-family: var(--font);
-  color: white;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  animation: navbar-badge-glow 3s ease-in-out infinite;
-}
-
-@keyframes navbar-badge-glow {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.3); }
-}
-
-/* ── Group Header (Dropdown Trigger) ────────────────────────── */
-.navbar-group {
-  position: relative;
-  display: inline-block;
-}
-
+/* ── Top-Level Items (sobre cabecera institucional azul marino) ── */
+.navbar-item,
 .navbar-group-header {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 8px 13px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--text-secondary);
+  color: #cbdcf2;
   font-family: var(--font);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
   white-space: nowrap;
 }
 
-.navbar-group-header:hover,
-.navbar-group:hover .navbar-group-header {
-  background: var(--glass-2);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
+.navbar-item:hover,
+.navbar-group:is(:hover, :focus-within) .navbar-group-header {
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
 }
 
-.navbar-group-header:hover .navbar-item-icon,
-.navbar-group:hover .navbar-group-header .navbar-item-icon {
-  color: var(--accent);
-  transform: scale(1.1);
-}
-
+.navbar-item.active,
 .navbar-group-header.has-active {
-  color: var(--accent);
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #ffffff;
+  box-shadow: inset 0 -2px 0 #38bdf8;
 }
 
+.navbar-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #93b7df;
+  transition: color 0.16s ease;
+}
+
+.navbar-item:hover .navbar-item-icon,
+.navbar-group:is(:hover, :focus-within) .navbar-group-header .navbar-item-icon,
+.navbar-item.active .navbar-item-icon,
 .navbar-group-header.has-active .navbar-item-icon {
-  color: var(--accent);
+  color: #7dd3fc;
 }
 
-/* ── Chevron ────────────────────────────────────────────────── */
+/* ── Badge ────────────────────────────────────────────────────── */
+.navbar-item-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  position: absolute;
+  top: -5px;
+  right: -5px;
+}
+
+/* ── Dropdown Group ───────────────────────────────────────────── */
+.navbar-group {
+  position: relative;
+  display: inline-block;
+}
+
 .navbar-chevron {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+  color: #93b7df;
+  transition: transform 0.2s ease, color 0.16s ease;
 }
 
-.navbar-group:hover .navbar-chevron {
+.navbar-group:is(:hover, :focus-within) .navbar-chevron {
   transform: rotate(180deg);
-  color: var(--accent);
+  color: #7dd3fc;
 }
 
-/* ── Dropdown Children (Desplegable hacia abajo) ────────────── */
+/* Puente invisible para no perder hover al bajar el cursor */
+.navbar-group::after {
+  content: '';
+  position: absolute;
+  bottom: -14px;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  z-index: 100;
+}
+
+/* ── Dropdown Flotante (100% opaco según tema activo) ─────────── */
 .navbar-group-children {
   position: absolute;
   top: 100%;
   left: 50%;
-  transform: translateX(-50%) translateY(0);
-  min-width: 200px;
-  background: rgba(10, 12, 20, 0.95);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--border-subtle);
+  transform: translateX(-50%) translateY(4px);
+  min-width: 240px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-popover);
+  border: 1px solid var(--border-light);
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3);
-  padding: 8px;
+  box-shadow: var(--shadow-high);
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   margin-top: 8px;
-  
-  /* Dropdown animation */
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 1200;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  z-index: 1500;
 }
 
-/* Invisible bridge to keep hover state active when moving mouse down */
-.navbar-group::after {
-  content: '';
-  position: absolute;
-  bottom: -15px;
-  left: 0;
-  width: 100%;
-  height: 15px;
-  z-index: 100;
-}
-
-/* Dropdown arrow pointer */
 .navbar-group-children::before {
   content: '';
   position: absolute;
   top: -6px;
   left: 50%;
   transform: translateX(-50%) rotate(45deg);
-  width: 12px;
-  height: 12px;
-  background: rgba(10, 12, 20, 0.95);
-  border-left: 1px solid var(--border-subtle);
-  border-top: 1px solid var(--border-subtle);
+  width: 11px;
+  height: 11px;
+  background: var(--surface-popover);
+  border-left: 1px solid var(--border-light);
+  border-top: 1px solid var(--border-light);
 }
 
-.navbar-group:hover .navbar-group-children {
+.navbar-group:is(:hover, :focus-within) .navbar-group-children {
   opacity: 1;
   visibility: visible;
-  pointer-events: all;
+  pointer-events: auto;
   transform: translateX(-50%) translateY(0);
 }
 
-/* Standardize child items inside dropdown */
+/* ── Items dentro del Dropdown (siempre legibles sobre --surface-popover) ── */
 .navbar-group-children .navbar-item {
   width: 100%;
-  padding: 10px 14px;
+  padding: 9px 12px;
   justify-content: flex-start;
-  border-radius: 8px;
+  border-radius: 9px;
+  color: var(--text-secondary);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.navbar-group-children .navbar-item .navbar-item-icon {
+  color: var(--text-muted);
 }
 
 .navbar-group-children .navbar-item:hover {
-  transform: translateX(4px);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: transparent;
 }
 
-/* Stagger animation for children on hover */
-.navbar-group:hover .navbar-group-children .navbar-item:nth-child(1) { animation: navbar-child-down 0.3s 0.05s both; }
-.navbar-group:hover .navbar-group-children .navbar-item:nth-child(2) { animation: navbar-child-down 0.3s 0.1s both; }
-.navbar-group:hover .navbar-group-children .navbar-item:nth-child(3) { animation: navbar-child-down 0.3s 0.15s both; }
-
-@keyframes navbar-child-down {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+.navbar-group-children .navbar-item:hover .navbar-item-icon {
+  color: var(--accent);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Light Theme Overrides (Symmetrical Folder-Tab Design)
-   ═══════════════════════════════════════════════════════════════ */
-
-/* Push top-level navigation container to the bottom of the header */
-body.theme-light .navbar-wrapper {
-  position: relative !important;
-  top: 15px !important;
-  z-index: 10;
-  align-self: flex-end !important;
+.navbar-group-children .navbar-item.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: var(--accent-border);
+  box-shadow: none;
+  font-weight: 700;
 }
 
-body.theme-light .navbar-menu {
-  align-items: flex-end !important;
-  gap: 0px !important; /* Eliminate gaps to touch exactly */
+.navbar-group-children .navbar-item.active .navbar-item-icon {
+  color: var(--accent);
 }
 
-/* Overlap tab borders slightly for a continuous look */
-body.theme-light .navbar-menu > .navbar-item,
-body.theme-light .navbar-menu > .navbar-group {
-  margin-right: -2px !important;
-}
+/* ── Ajuste compacto en pantallas de 1366–1520px (estaciones clínicas) ── */
+@media (max-width: 1540px) {
+  .navbar-wrapper {
+    margin: 0 8px;
+  }
 
-/* Styles for all top-level tab buttons (fixes double-nesting asymmetry) */
-body.theme-light .navbar-menu > .navbar-item,
-body.theme-light .navbar-menu > .navbar-group > .navbar-group-header {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 35px !important; /* Uniform height for inactive tabs */
-  box-sizing: border-box !important;
-  border-radius: 8px 8px 0 0 !important;
-  border: 1px solid rgba(0, 0, 0, 0.18) !important;
-  border-bottom: none !important;
-  padding: 0 16px !important; /* Uniform horizontal padding */
-  font-weight: 600;
-  font-size: 0.82rem;
-  color: #ffffff !important;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 -1px 3px rgba(0, 0, 0, 0.05) !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  opacity: 0.82;
-}
+  .navbar-menu {
+    gap: 4px;
+  }
 
-/* Gradients for inactive tabs based on position matching the photo */
-body.theme-light .navbar-menu > :nth-child(1).navbar-item,
-body.theme-light .navbar-menu > :nth-child(1).navbar-group > .navbar-group-header {
-  background: linear-gradient(to bottom, #54c7fc 0%, #0096eb 100%) !important;
-}
-body.theme-light .navbar-menu > :nth-child(2).navbar-item,
-body.theme-light .navbar-menu > :nth-child(2).navbar-group > .navbar-group-header {
-  background: linear-gradient(to bottom, #34aadc 0%, #007aff 100%) !important;
-}
-body.theme-light .navbar-menu > :nth-child(3).navbar-item,
-body.theme-light .navbar-menu > :nth-child(3).navbar-group > .navbar-group-header {
-  background: linear-gradient(to bottom, #007aff 0%, #0059b3 100%) !important;
-}
-body.theme-light .navbar-menu > :nth-child(4).navbar-item,
-body.theme-light .navbar-menu > :nth-child(4).navbar-group > .navbar-group-header {
-  background: linear-gradient(to bottom, #0056b3 0%, #003366 100%) !important;
-}
-body.theme-light .navbar-menu > :nth-child(5).navbar-item,
-body.theme-light .navbar-menu > :nth-child(5).navbar-group > .navbar-group-header {
-  background: linear-gradient(to bottom, #003366 0%, #001f4d 100%) !important;
-}
-
-/* Lift tab on hover to give a physical interactive feel */
-body.theme-light .navbar-menu > .navbar-item:not(.active):hover,
-body.theme-light .navbar-menu > .navbar-group:hover > .navbar-group-header:not(.has-active) {
-  height: 38px !important;
-  opacity: 1 !important;
-  filter: brightness(1.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 -2px 4px rgba(0, 0, 0, 0.15) !important;
-}
-
-/* Selected/Active tab (stands taller, opaque white/grey, overlaps bottom border) */
-body.theme-light .navbar-menu > .navbar-item.active,
-body.theme-light .navbar-menu > .navbar-group > .navbar-group-header.has-active {
-  height: 42px !important; /* Stand taller than other tabs */
-  opacity: 1 !important;
-  background: linear-gradient(to bottom, #ffffff 0%, #f1f5f9 100%) !important;
-  color: #0f172a !important;
-  text-shadow: none !important;
-  border-color: rgba(0, 0, 0, 0.18) !important;
-  border-bottom: 2px solid #f1f5f9 !important; /* Overlap and hide bottom border */
-  box-shadow: inset 0 1px 0 #ffffff, 0 -2px 6px rgba(0, 0, 0, 0.08) !important;
-  z-index: 15 !important;
-}
-
-/* Icon styles for top-level tabs */
-body.theme-light .navbar-menu > .navbar-item .navbar-item-icon,
-body.theme-light .navbar-menu > .navbar-group > .navbar-group-header .navbar-item-icon {
-  color: #ffffff !important;
-  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.2));
-}
-body.theme-light .navbar-menu > .navbar-item.active .navbar-item-icon,
-body.theme-light .navbar-menu > .navbar-group > .navbar-group-header.has-active .navbar-item-icon {
-  color: #00838a !important; /* brand accent */
-  filter: none;
-}
-
-/* Chevron and badge overrides */
-body.theme-light .navbar-chevron {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-body.theme-light .navbar-group-header.has-active .navbar-chevron {
-  color: #1e293b !important;
-}
-body.theme-light .navbar-item-badge {
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-/* Dropdown Children styles */
-body.theme-light .navbar-group-children {
-  background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.12) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12) !important;
-  padding: 6px !important;
-  margin-top: 10px !important;
-}
-body.theme-light .navbar-group-children::before {
-  background: #ffffff !important;
-  border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
-  border-top: 1px solid rgba(0, 0, 0, 0.12) !important;
-}
-body.theme-light .navbar-group-children .navbar-item {
-  color: #334155 !important;
-  border: none !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
-}
-body.theme-light .navbar-group-children .navbar-item:hover {
-  background: #f1f5f9 !important;
-  color: #00aeb6 !important;
-}
-body.theme-light .navbar-group-children .navbar-item.active {
-  background: rgba(0, 174, 182, 0.1) !important;
-  color: #00838a !important;
-}
-body.theme-light .navbar-group-children .navbar-item-icon {
-  color: #94a3b8 !important;
-}
-body.theme-light .navbar-group-children .navbar-item:hover .navbar-item-icon,
-body.theme-light .navbar-group-children .navbar-item.active .navbar-item-icon {
-  color: #00aeb6 !important;
-}
-
-/* Search Container styles (Integrated glass pill) */
-body.theme-light .search-container {
-  position: relative !important;
-  top: 0 !important; /* Vertically centered */
-  align-self: center !important;
-  height: 36px !important;
-  box-sizing: border-box !important;
-  background: rgba(255, 255, 255, 0.18) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  border-radius: 18px !important; /* Elegant pill shape */
-  padding: 0 14px !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.05) !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  z-index: 10;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  width: 250px !important;
-}
-body.theme-light .search-container:focus-within {
-  background: rgba(255, 255, 255, 0.28) !important;
-  border-color: rgba(255, 255, 255, 0.55) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1) !important;
-}
-body.theme-light .search-container svg {
-  color: rgba(255, 255, 255, 0.9) !important;
-  transition: transform 0.2s ease;
-}
-body.theme-light .search-container:focus-within svg {
-  transform: scale(1.1);
-}
-body.theme-light .search-container .search-input {
-  height: 100% !important;
-  background: transparent !important;
-  border: none !important;
-  color: #ffffff !important;
-  padding: 0 !important;
-  font-size: 0.85rem !important;
-  outline: none !important;
-  width: 100% !important;
-}
-body.theme-light .search-container .search-input::placeholder {
-  color: rgba(255, 255, 255, 0.72) !important;
+  .navbar-item,
+  .navbar-group-header {
+    padding: 7px 9px;
+    gap: 6px;
+    font-size: 0.77rem;
+  }
 }

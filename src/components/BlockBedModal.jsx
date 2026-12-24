@@ -23,56 +23,58 @@ export default function BlockBedModal({ bed, onClose, onConfirm, user }) {
   };
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }}>
-      <div className="modal-content" style={{ width: 550, padding: 36, background: '#0f172a', border: '1px solid #ef4444', borderRadius: 16, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <h3 style={{ margin: 0, color: '#ef4444', display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div className="modal-overlay" style={{ zIndex: 9999 }}>
+      <div className="modal-content glass-panel" style={{ width: 'min(95vw, 550px)', border: '1px solid var(--tone-danger-border)' }}>
+        <div className="modal-header">
+          <h3 style={{ margin: 0, color: 'var(--tone-danger-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Lock size={20} />
             Bloqueo de cama
           </h3>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+          <button type="button" className="close-btn" onClick={onClose} aria-label="Cerrar bloqueo de cama">
             <X size={20} />
           </button>
         </div>
 
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 28, lineHeight: 1.5 }}>
-          Va a inhabilitar la cama <strong style={{ color: 'var(--text-primary)' }}>{bed.id}</strong>. Esta cama no podrá ser utilizada hasta que sea desbloqueada.
-        </p>
+        <div className="modal-body">
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 0, marginBottom: 20, lineHeight: 1.5 }}>
+            Va a inhabilitar la cama <strong style={{ color: 'var(--text-primary)' }}>{bed.id}</strong>. Esta cama no podrá ser utilizada hasta que sea desbloqueada.
+          </p>
 
-        <div style={{ marginBottom: 24 }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
-            Bloqueo de camas asociado a:
-          </label>
-          <select 
-            className="glass-input" 
-            style={{ width: '100%', boxSizing: 'border-box' }}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          >
-            <option value="">-- Seleccione una causal --</option>
-            {reasons.map(r => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </div>
+          <div style={{ marginBottom: 18 }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
+              Bloqueo de camas asociado a:
+            </label>
+            <select 
+              className="glass-input" 
+              style={{ width: '100%', boxSizing: 'border-box' }}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            >
+              <option value="">-- Seleccione una causal --</option>
+              {reasons.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
 
-        <div style={{ marginBottom: 32 }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
-            Glosa de observación (Opcional):
-          </label>
-          <textarea 
-            className="glass-input" 
-            rows={4}
-            style={{ width: '100%', boxSizing: 'border-box' }}
-            value={observation}
-            onChange={(e) => setObservation(e.target.value)}
-            placeholder="Detalles adicionales sobre el bloqueo..."
-          />
-        </div>
+          <div style={{ marginBottom: 20 }}>
+            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
+              Glosa de observación (Opcional):
+            </label>
+            <textarea 
+              className="glass-input" 
+              rows={4}
+              style={{ width: '100%', boxSizing: 'border-box' }}
+              value={observation}
+              onChange={(e) => setObservation(e.target.value)}
+              placeholder="Detalles adicionales sobre el bloqueo..."
+            />
+          </div>
 
-        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-          <button className="glass-button" onClick={onClose} style={{ padding: '8px 16px' }}>Cancelar</button>
-          <button className="glass-button primary" onClick={handleSubmit} style={{ padding: '8px 16px', background: '#ef4444', borderColor: '#ef4444', color: '#fff' }}>
-            Confirmar Bloqueo
-          </button>
+          <div className="modal-actions" style={{ marginTop: 12 }}>
+            <button type="button" className="glass-button" onClick={onClose} style={{ padding: '8px 16px' }}>Cancelar</button>
+            <button type="button" className="glass-button primary" onClick={handleSubmit} style={{ padding: '8px 16px', background: '#dc2626', borderColor: '#b91c1c', color: '#ffffff' }}>
+              Confirmar Bloqueo
+            </button>
+          </div>
         </div>
       </div>
     </div>

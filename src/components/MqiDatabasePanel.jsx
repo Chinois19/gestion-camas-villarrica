@@ -331,7 +331,7 @@ export default function MqiDatabasePanel({
     ];
 
     // Para Excel se exporta ordenado por número correlativo ascendente (1, 2, 3...)
-    const sortedForExcel = [...filteredData].sort((a, b) => a.correlativo - b.correlativo);
+    const sortedForExcel = filteredData.toSorted((a, b) => a.correlativo - b.correlativo);
 
     const rows = sortedForExcel.map(r => [
       r.correlativo,
@@ -361,31 +361,33 @@ export default function MqiDatabasePanel({
 
   return (
     <div className="database-panel-container">
-      {/* Cabecera matizada con acento Indigo/Teal para distinguirla de altas */}
+      {/* Cabecera matizada con acento clínico violeta/info para distinguirla de altas */}
       <div className="database-header" style={{
-        background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(20, 184, 166, 0.05) 100%)',
-        border: '1px solid rgba(99, 102, 241, 0.25)',
+        background: 'var(--surface-card)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '16px',
         padding: '16px 20px'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div className="db-icon-wrapper" style={{
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(20, 184, 166, 0.2))',
-            borderColor: '#6366f1'
+            background: 'var(--tone-violet-bg)',
+            borderColor: 'var(--tone-violet-border)',
+            color: 'var(--tone-violet-text)',
+            boxShadow: 'none'
           }}>
-            <Building2 size={24} color="#818cf8" />
+            <Building2 size={24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h2 className="db-title" style={{ margin: 0 }}>Base de Datos MQI</h2>
               <span style={{
-                background: 'rgba(99, 102, 241, 0.15)',
-                color: '#a5b4fc',
-                fontSize: '0.72rem',
+                background: 'var(--tone-violet-bg)',
+                color: 'var(--tone-violet-text)',
+                fontSize: '0.7rem',
                 fontWeight: 700,
                 padding: '2px 8px',
                 borderRadius: '6px',
-                border: '1px solid rgba(99, 102, 241, 0.3)',
+                border: '1px solid var(--tone-violet-border)',
                 letterSpacing: '0.04em'
               }}>
                 MONITOREO MQI
@@ -402,10 +404,6 @@ export default function MqiDatabasePanel({
             className="glass-button primary"
             onClick={handleExportExcel}
             disabled={!hasDateRange || filteredData.length === 0}
-            style={{
-              background: hasDateRange && filteredData.length > 0 ? 'linear-gradient(135deg, #6366f1, #0d9488)' : undefined,
-              borderColor: '#6366f1'
-            }}
           >
             <Download size={16} />
             <span>Exportar Excel</span>
@@ -423,7 +421,6 @@ export default function MqiDatabasePanel({
 
       {/* Barra de Filtros y Rango de Fechas */}
       <div className="database-filter-bar glass-panel" style={{
-        borderColor: 'rgba(99, 102, 241, 0.2)',
         display: 'flex',
         flexWrap: 'wrap',
         gap: '16px',
@@ -431,26 +428,26 @@ export default function MqiDatabasePanel({
         padding: '12px 18px'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#818cf8', fontWeight: 600, fontSize: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--tone-violet-text)', fontWeight: 700, fontSize: '0.84rem' }}>
             <Calendar size={18} />
             <span>Rango de Consulta:</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Desde:</label>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Desde:</label>
             <input
               type="date"
               className="glass-input"
-              style={{ padding: '6px 10px', fontSize: '0.85rem', color: '#a5b4fc', borderColor: 'rgba(99,102,241,0.3)' }}
+              style={{ padding: '6px 10px', fontSize: '0.85rem', width: 'auto' }}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Hasta:</label>
+            <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Hasta:</label>
             <input
               type="date"
               className="glass-input"
-              style={{ padding: '6px 10px', fontSize: '0.85rem', color: '#a5b4fc', borderColor: 'rgba(99,102,241,0.3)' }}
+              style={{ padding: '6px 10px', fontSize: '0.85rem', width: 'auto' }}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
             />
@@ -481,13 +478,13 @@ export default function MqiDatabasePanel({
 
         {hasDateRange && (
           <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginLeft: 'auto' }}>
-            Mostrando <strong style={{ color: '#818cf8' }}>{filteredData.length}</strong> egresos MQI
+            Mostrando <strong style={{ color: 'var(--tone-violet-text)', fontVariantNumeric: 'tabular-nums' }}>{filteredData.length}</strong> egresos MQI
           </div>
         )}
       </div>
 
       {/* Contenedor de la Tabla */}
-      <div className="database-table-wrapper glass-panel" style={{ borderColor: 'rgba(99, 102, 241, 0.2)' }}>
+      <div className="database-table-wrapper glass-panel">
         {!hasDateRange ? (
           <div style={{
             display: 'flex',
@@ -503,13 +500,14 @@ export default function MqiDatabasePanel({
               width: '56px',
               height: '56px',
               borderRadius: '50%',
-              background: 'rgba(99, 102, 241, 0.1)',
+              background: 'var(--tone-violet-bg)',
+              color: 'var(--tone-violet-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1px solid rgba(99, 102, 241, 0.3)'
+              border: '1px solid var(--tone-violet-border)'
             }}>
-              <Calendar size={28} color="#818cf8" />
+              <Calendar size={28} />
             </div>
             <h3 style={{ margin: '4px 0 0 0', color: 'var(--text-primary)', fontSize: '1.1rem' }}>
               Defina un periodo de consulta
@@ -529,7 +527,7 @@ export default function MqiDatabasePanel({
             textAlign: 'center',
             gap: '10px'
           }}>
-            <AlertCircle size={32} color="#94a3b8" />
+            <AlertCircle size={32} color="var(--text-muted)" />
             <p style={{ margin: 0, fontSize: '0.95rem' }}>
               No se encontraron registros de pacientes MQI en el periodo seleccionado.
             </p>
@@ -537,8 +535,8 @@ export default function MqiDatabasePanel({
         ) : (
           <table className="db-table">
             <thead>
-              <tr style={{ background: 'rgba(15, 23, 42, 0.95)' }}>
-                <th style={{ color: '#818cf8', textAlign: 'center' }}>ID Paciente</th>
+              <tr>
+                <th style={{ color: 'var(--tone-violet-text)', textAlign: 'center' }}>ID Paciente</th>
                 <th>Sala</th>
                 <th>Cama</th>
                 <th>Fecha Ingreso MQI</th>
@@ -547,7 +545,7 @@ export default function MqiDatabasePanel({
                 <th>Edad</th>
                 <th>Especialidad Tratante</th>
                 <th>Precauciones</th>
-                <th style={{ color: '#2dd4bf' }}>Fecha de Alta</th>
+                <th style={{ color: 'var(--tone-success-text)' }}>Fecha de Alta</th>
                 <th>Servicio al Alta</th>
                 <th>Destino al Alta</th>
               </tr>
@@ -557,15 +555,16 @@ export default function MqiDatabasePanel({
                 <tr key={row.uniqueDocId || row.correlativo}>
                   <td style={{ textAlign: 'center' }}>
                     <span style={{
-                      background: 'rgba(99, 102, 241, 0.15)',
-                      color: '#a5b4fc',
+                      background: 'var(--tone-violet-bg)',
+                      color: 'var(--tone-violet-text)',
                       padding: '3px 10px',
                       borderRadius: '8px',
                       fontSize: '0.85rem',
                       fontWeight: 700,
-                      border: '1px solid rgba(99, 102, 241, 0.3)',
+                      border: '1px solid var(--tone-violet-border)',
                       display: 'inline-block',
-                      minWidth: '32px'
+                      minWidth: '32px',
+                      fontVariantNumeric: 'tabular-nums'
                     }}>
                       {row.correlativo}
                     </span>
@@ -576,7 +575,7 @@ export default function MqiDatabasePanel({
                     </span>
                   </td>
                   <td>
-                    <span style={{ fontWeight: 600, color: '#38bdf8' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--tone-info-text)' }}>
                       Cama {row.cama}
                     </span>
                   </td>
@@ -600,27 +599,28 @@ export default function MqiDatabasePanel({
                       fontSize: '0.72rem',
                       padding: '2px 6px',
                       borderRadius: '4px',
+                      fontWeight: 600,
                       background: row.precauciones !== 'Estándar' && row.precauciones !== 'Ninguna'
-                        ? 'rgba(239, 68, 68, 0.15)'
-                        : 'rgba(255, 255, 255, 0.05)',
+                        ? 'var(--tone-danger-bg)'
+                        : 'var(--surface-inset)',
                       color: row.precauciones !== 'Estándar' && row.precauciones !== 'Ninguna'
-                        ? '#f87171'
+                        ? 'var(--tone-danger-text)'
                         : 'var(--text-secondary)',
                       border: row.precauciones !== 'Estándar' && row.precauciones !== 'Ninguna'
-                        ? '1px solid rgba(239, 68, 68, 0.3)'
-                        : '1px solid transparent'
+                        ? '1px solid var(--tone-danger-border)'
+                        : '1px solid var(--border-subtle)'
                     }}>
                       {row.precauciones}
                     </span>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.78rem', color: '#2dd4bf', fontWeight: 600 }}>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.78rem', color: 'var(--tone-success-text)', fontWeight: 700 }}>
                     {row.fechaAlta}
                   </td>
                   <td>
                     <span style={{
                       fontSize: '0.75rem',
                       fontWeight: 600,
-                      color: '#93c5fd'
+                      color: 'var(--tone-info-text)'
                     }}>
                       {row.servicioAlta}
                     </span>
@@ -630,8 +630,9 @@ export default function MqiDatabasePanel({
                       fontSize: '0.75rem',
                       padding: '2px 8px',
                       borderRadius: '12px',
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)'
+                      background: 'var(--surface-inset)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)'
                     }}>
                       {row.destinoAlta}
                     </span>

@@ -1,0 +1,1099 @@
+/* ══════════════════════════════════════════════════════════════════
+   ManualAndFlowPanel.css
+   Centro de Protocolos, Flujograma Clínico y Manual del Aplicativo
+   Calibrado para Clínico Nocturno, Clínico Día e Impresión
+══════════════════════════════════════════════════════════════════ */
+
+.mf-container {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fade-in 0.22s ease;
+}
+
+/* ── Cabecera Institucional ───────────────────────────────────── */
+.mf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.mf-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mf-header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mf-header-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+}
+
+.mf-header-subtitle {
+  margin: 3px 0 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.mf-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mf-tab-strip {
+  display: inline-flex;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.mf-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.mf-tab-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.mf-tab-btn.active {
+  background: var(--accent-solid);
+  color: var(--accent-on-solid);
+  border-color: var(--accent-solid);
+  font-weight: 700;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PESTAÑA 1: FLUJOGRAMA INTERACTIVO DE ACUESTE Y VARIANTES
+══════════════════════════════════════════════════════════════════ */
+.mf-flow-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.mf-route-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mf-route-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mf-route-pill:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.mf-route-pill.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mf-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.mf-zoom-btn {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.mf-zoom-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.mf-zoom-btn.active {
+  background: var(--surface-active);
+  color: var(--accent);
+}
+
+/* Grid principal del flujograma + inspector lateral */
+.mf-flow-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .mf-flow-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mf-flow-canvas-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.mf-flow-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.mf-svg-stage {
+  transform-origin: top left;
+  transition: transform 0.2s ease;
+}
+
+/* Estilos SVG del flujograma (heredan 100% tokens de tema) */
+.mf-flow-svg {
+  display: block;
+  font-family: var(--font);
+}
+
+.mf-lane-bg {
+  fill: var(--surface-card);
+  stroke: var(--border-subtle);
+  stroke-width: 1.25;
+}
+
+.mf-lane-header {
+  fill: var(--surface-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.mf-lane-title {
+  fill: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.mf-lane-sub {
+  fill: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.mf-node-group {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.mf-node-group.dimmed {
+  opacity: 0.26;
+}
+
+.mf-node-rect {
+  stroke-width: 1.85;
+  transition: stroke-width 0.16s ease, filter 0.16s ease;
+}
+
+.mf-node-group:hover .mf-node-rect {
+  stroke-width: 2.6;
+}
+
+.mf-node-group.selected .mf-node-rect {
+  stroke-width: 3.1;
+}
+
+.mf-node-subline {
+  stroke-width: 1.4;
+  opacity: 0.75;
+}
+
+.mf-legend-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border-light);
+}
+
+.mf-legend-svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Tipografía técnica UML 2.5 (Diagrama de Clases exclusivo Administrador) */
+.mf-uml-stereo {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.mf-uml-classname {
+  fill: var(--text-primary);
+  font-size: 12px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mf-uml-member {
+  fill: var(--text-secondary);
+  font-size: 9.6px;
+  font-weight: 500;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mf-uml-method {
+  font-size: 9.6px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mf-uml-mult {
+  fill: var(--text-primary);
+  font-size: 9px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mf-node-code {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.mf-node-title {
+  fill: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mf-node-desc {
+  fill: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.mf-edge-path {
+  fill: none;
+  stroke-width: 2;
+  transition: opacity 0.2s ease, stroke-width 0.2s ease;
+}
+
+.mf-edge-path.dimmed {
+  opacity: 0.18;
+}
+
+.mf-edge-path.highlighted {
+  stroke-width: 2.8;
+}
+
+.mf-edge-label-bg {
+  fill: var(--surface-popover);
+  stroke: var(--border-light);
+  stroke-width: 1;
+}
+
+.mf-edge-label {
+  fill: var(--text-primary);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+/* Leyenda debajo del SVG */
+.mf-flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  align-items: center;
+}
+
+.mf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.mf-legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid transparent;
+}
+
+/* Panel Inspector lateral del nodo seleccionado */
+.mf-inspector {
+  position: sticky;
+  top: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mf-inspector-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+
+.mf-inspector-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.mf-inspector-summary {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.mf-inspector-block {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mf-inspector-block-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mf-inspector-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.mf-inspector-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mf-chip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+
+/* Tarjetas resumen de variantes debajo del diagrama */
+.mf-variants-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.mf-variant-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.mf-variant-card:hover {
+  border-color: var(--border-strong);
+}
+
+.mf-variant-card.active {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-glow);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PESTAÑA 2: MANUAL COMPLETO DEL APLICATIVO (PASO A PASO)
+══════════════════════════════════════════════════════════════════ */
+.mf-manual-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .mf-manual-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mf-toc-sidebar {
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-toc-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mf-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mf-toc-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.35;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.mf-toc-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.mf-toc-btn.active {
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mf-toc-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  opacity: 0.75;
+  min-width: 18px;
+}
+
+.mf-manual-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mf-chapter-card {
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 20px;
+}
+
+.mf-chapter-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mf-chapter-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.mf-chapter-title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.mf-chapter-lead {
+  margin: 4px 0 0 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-width: 76ch;
+}
+
+/* Lista paso a paso numerada */
+.mf-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mf-step-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+}
+
+.mf-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mf-step-content h4 {
+  margin: 0 0 4px 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mf-step-content p {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  max-width: 76ch;
+}
+
+/* Callouts normativos */
+.mf-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.mf-callout.info {
+  background: var(--tone-info-bg);
+  border-color: var(--tone-info-border);
+  color: var(--text-primary);
+}
+
+.mf-callout.warning {
+  background: var(--tone-warning-bg);
+  border-color: var(--tone-warning-border);
+  color: var(--text-primary);
+}
+
+.mf-callout.violet {
+  background: var(--tone-violet-bg);
+  border-color: var(--tone-violet-border);
+  color: var(--text-primary);
+}
+
+.mf-callout.success {
+  background: var(--tone-success-bg);
+  border-color: var(--tone-success-border);
+  color: var(--text-primary);
+}
+
+/* Tabla limpia dentro del manual (perfiles / reportes / destinos) */
+.mf-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+
+.mf-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.79rem;
+}
+
+.mf-table th {
+  padding: 10px 13px;
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.72rem;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.mf-table td {
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.mf-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mf-table tbody tr.mf-row-current-role {
+  background: var(--accent-dim);
+}
+
+/* Bloques de 2 columnas dentro de capítulos */
+.mf-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.mf-subcard {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mf-subcard h4 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mf-subcard p,
+.mf-subcard li {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.mf-subcard ul {
+  margin: 4px 0 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Acordeón FAQ */
+.mf-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mf-faq-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.mf-faq-trigger {
+  width: 100%;
+  padding: 12px 15px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mf-faq-trigger:hover {
+  background: var(--surface-hover);
+}
+
+.mf-faq-body {
+  padding: 0 15px 14px 15px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 10px;
+}
+
+/* ── Flujograma Híbrido BPMN (6 Fases × 5 Carriles Sticky · 100% Ancho) ── */
+.mf-bpmn-nav-bar {
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mf-bpmn-sec-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.mf-bpmn-bar-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 4px;
+}
+
+.mf-bpmn-sec-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.mf-bpmn-sec-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.mf-bpmn-board {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mf-bpmn-board-badge {
+  padding: 11px 18px;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mf-bpmn-board-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+.mf-bpmn-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone-success-text);
+  box-shadow: 0 0 0 4px var(--tone-success-bg);
+}
+
+.mf-bpmn-board-badge small {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.mf-bpmn-wrap {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 74vh;
+  overscroll-behavior: contain;
+  background: var(--surface-card);
+  position: relative;
+}
+
+.mf-bpmn-grid {
+  display: flex;
+  width: max-content;
+}
+
+.mf-bpmn-lanes {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  width: 158px;
+  flex: none;
+  background: var(--surface-elevated);
+  border-right: 1px solid var(--border-light);
+  box-shadow: var(--shadow-float);
+}
+
+.mf-bpmn-lane-cell {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 11px;
+  border-left: 3.5px solid var(--accent);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  font-size: 0.76rem;
+  line-height: 1.28;
+}
+
+.mf-bpmn-lane-cell small {
+  font-size: 0.67rem;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.mf-bpmn-sec-hd {
+  fill: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.mf-bpmn-txt {
+  fill: var(--text-primary);
+  font-family: var(--font);
+  pointer-events: none;
+}
+
+.mf-bpmn-sh {
+  transition: stroke-width 0.15s ease, opacity 0.18s ease;
+}
+
+.mf-bpmn-edge {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity 0.18s ease, stroke-width 0.15s ease;
+}
+
+.mf-bpmn-edge.dash {
+  stroke-dasharray: 5 4;
+  stroke-width: 1.45;
+  opacity: 0.85;
+}
+
+.mf-bpmn-edge.dimmed {
+  opacity: 0.16;
+}
+
+.mf-bpmn-edge.highlighted {
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.mf-bpmn-edge-lbl {
+  fill: var(--text-primary);
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface-card);
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+/* Inspector Horizontal de Protocolo (Opción 1 · 100% ancho debajo del tablero) */
+.mf-bpmn-inspector-horiz {
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: minmax(280px, 1.15fr) minmax(280px, 1.15fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1080px) {
+  .mf-bpmn-inspector-horiz {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mf-bpmn-insp-col-main,
+.mf-bpmn-insp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── Impresión limpia del Flujograma y Manual ─────────────────── */
+@media print {
+  .mf-container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .mf-toc-sidebar,
+  .mf-flow-toolbar,
+  .mf-bpmn-nav-bar,
+  .mf-header-controls {
+    display: none !important;
+  }
+
+  .mf-manual-layout,
+  .mf-flow-workspace {
+    display: block !important;
+  }
+
+  .mf-chapter-card,
+  .mf-flow-canvas-card,
+  .mf-bpmn-board,
+  .mf-bpmn-inspector-horiz,
+  .mf-inspector {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    page-break-inside: avoid;
+    margin-bottom: 14px !important;
+  }
+
+  .mf-flow-scroll,
+  .mf-bpmn-wrap {
+    overflow: visible !important;
+    max-height: none !important;
+    background: #ffffff !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  .mf-svg-stage {
+    transform: none !important;
+  }
+}

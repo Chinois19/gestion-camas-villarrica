@@ -19,10 +19,21 @@ import DischargesDatabasePanel from './components/DischargesDatabasePanel';
 import MqiDatabasePanel from './components/MqiDatabasePanel';
 import TransfersDatabasePanel from './components/TransfersDatabasePanel';
 import BlockedBedsReportPanel from './components/BlockedBedsReportPanel';
+import PostDischargePanel from './components/PostDischargePanel';
+import PostDischargeReportPanel from './components/PostDischargeReportPanel';
 import GeneralBedStatusPanel from './components/GeneralBedStatusPanel';
 import GeneralDatabasePanel from './components/GeneralDatabasePanel';
+import ManualAndFlowPanel from './components/ManualAndFlowPanel';
 import Navbar from './components/Navbar';
 import { useBedsCollection } from './hooks/useBedsCollection';
+import { useFirebaseSync } from './hooks/useFirebaseSync';
+import {
+  DEFAULT_POST_DISCHARGE_UNITS,
+  normalizePostDischargeUnits,
+  appendPostDischargeHistory,
+  createClinicalNoteEntry,
+  findBedInBedsData
+} from './utils/postDischargeService';
 import {
   useFirestoreCollection,
   addFirestoreDoc,
@@ -37,6 +48,7 @@ import { MOCK_TRANSFERS } from './data/mockTransfers';
 import { Toaster, toast } from 'sonner';
 
 import { logoutUser, findUserProfileInList, getRoleLabel } from './utils/authService';
+import { getPermissions, buildNavPermissions } from './utils/permissions';
 import { checkAndMigrateWaitingList } from './utils/waitingListMigration';
 import { auth, db } from './firebase';
 import { doc, getDoc } from 'firebase/firestore';
@@ -47,17 +59,31 @@ import { useInactivityTimeout, ACTIVITY_STORAGE_KEY } from './hooks/useInactivit
 // Pre-fill some realistic interconsultas in the DUMMY_DATA to make the initial view visually rich
 const initialBedsData = JSON.parse(JSON.stringify(DUMMY_DATA));
 
-// All available themes
+// Dos temas oficiales del aplicativo (Edición Clínica Pro)
+const DEFAULT_THEME_ID = 'clinical-dark';
+const THEME_STORAGE_PREFIX = 'gestion-camas-theme-v2:';
+
 const THEMES = [
-  { id: 'dark', label: 'Dark', cls: 'theme-dark', dots: ['#00d4ff', '#8b5cf6', '#080a10'], dark: true },
-  { id: 'light', label: 'Light', cls: 'theme-light', dots: ['#005f8a', '#7c3aed', '#b8cfe8'], dark: false },
-  { id: 'emerald', label: 'Zafiro', cls: 'theme-emerald', dots: ['#2563eb', '#6366f1', '#eff6ff'], dark: false },
-  { id: 'crimson', label: 'Crimson', cls: 'theme-crimson', dots: ['#ef4444', '#c084fc', '#100608'], dark: true },
-  { id: 'forest', label: 'Forest', cls: 'theme-forest', dots: ['#22c55e', '#a78bfa', '#051008'], dark: true },
-  { id: 'sunset', label: 'Sunset', cls: 'theme-sunset', dots: ['#f97316', '#a78bfa', '#100800'], dark: true },
-  { id: 'midnight', label: 'Midnight', cls: 'theme-midnight', dots: ['#818cf8', '#c084fc', '#010510'], dark: true },
-  { id: 'slate', label: 'Slate', cls: 'theme-slate', dots: ['#475569', '#7c3aed', '#e2e8f0'], dark: false },
+  { id: 'clinical-dark', label: 'Clínico Nocturno', desc: 'Zafiro marino · Turno noche', cls: 'theme-clinical-dark', dots: ['#38bdf8', '#1668e3', '#071426'], dark: true },
+  { id: 'clinical-light', label: 'Clínico Día', desc: 'Porcelana clínica · Turno día', cls: 'theme-clinical-light', dots: ['#0b57d0', '#0b2545', '#f4f7fb'], dark: false },
 ];
+
+const getUserThemeStorageKey = (user) => {
+  const rawId = user?.username || user?.email || user?.id;
+  if (!rawId) return null;
+  return `${THEME_STORAGE_PREFIX}${String(rawId).trim().toLowerCase()}`;
+};
+
+const getSavedThemeForUser = (user) => {
+  try {
+    const key = getUserThemeStorageKey(user);
+    if (!key) return DEFAULT_THEME_ID;
+    const saved = localStorage.getItem(key);
+    return saved === 'clinical-light' ? 'clinical-light' : DEFAULT_THEME_ID;
+  } catch {
+    return DEFAULT_THEME_ID;
+  }
+};
 
 function App() {
   // Auth state
@@ -77,8 +103,9 @@ function App() {
   const [editingPatient, setEditingPatient] = useState(null);
   const [viewingPatient, setViewingPatient] = useState(null);
   const [requestingWaitingIC, setRequestingWaitingIC] = useState(null);
+  const [pendingExternalAssignment, setPendingExternalAssignment] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [theme, setTheme] = useState(() => localStorage.getItem('gestion-camas-theme') || 'dark');
+  const [theme, setTheme] = useState(() => getSavedThemeForUser(currentUser));
   const [showThemeSelector, setShowThemeSelector] = useState(false);
   const themeBtnRef = useRef(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
@@ -126,6 +153,7 @@ function App() {
         if (currentUser) {
           setCurrentUser(null);
           localStorage.removeItem('villarrica_session');
+          setTheme(DEFAULT_THEME_ID);
         }
       }
     });
@@ -158,6 +186,913 @@ function App() {
   });
   const waitingList = waitingCol.data;
   const waitingLoading = waitingCol.loading;
+
+  // ── MÓDULO NO DEIS: MONITOREO POST-ALTA PISO 2 (SAIP 4 + RECUPERACIÓN 4) ──
+  // Totalmente aislado de beds (125 camas DEIS), discharges y estadísticas DEIS
+  const [rawPostDischargeUnits, setPostDischargeUnits] = useFirebaseSync(
+    'appState',
+    'postDischargeUnits',
+    DEFAULT_POST_DISCHARGE_UNITS,
+    { realtime: true, enabled: isSyncEnabled }
+  );
+  const postDischargeUnits = useMemo(
+    () => normalizePostDischargeUnits(rawPostDischargeUnits),
+    [rawPostDischargeUnits]
+  );
+
+  const updateDeisBedFields = useCallback(async (roomId, bedId, updaterFn) => {
+    if (roomId === undefined || bedId === undefined) return false;
+    return setBedsData(prev => {
+      const next = JSON.parse(JSON.stringify(prev));
+      for (const floor in next) {
+        if (!next[floor] || typeof next[floor] !== 'object' || Array.isArray(next[floor])) continue;
+        for (const sector in next[floor]) {
+          if (!Array.isArray(next[floor][sector])) continue;
+          next[floor][sector] = next[floor][sector].map(room => {
+            if (String(room.roomId) === String(roomId)) {
+              return {
+                ...room,
+                beds: room.beds.map(b => {
+                  if (String(b.id) === String(bedId)) {
+                    const patch = typeof updaterFn === 'function' ? updaterFn(b) : updaterFn;
+                    const safePatch = { ...(patch || {}) };
+                    delete safePatch.id;
+                    return { ...b, ...safePatch, id: b.id };
+                  }
+                  return b;
+                })
+              };
+            }
+            return room;
+          });
+        }
+      }
+      return JSON.parse(JSON.stringify(next));
+    });
+  }, [setBedsData]);
+
+  const handleReleaseIntermediateUnit = useCallback(async (unitId, exitInfo = {}) => {
+    const unit = postDischargeUnits.find(u => u.id === unitId);
+    if (!unit || !unit.patient) return;
+    const nowIso = new Date().toISOString();
+    const isInpatient = unit.patient.origenTipo === 'inpatient' && Boolean(unit.patient.bedRef);
+    const bedRef = unit.patient.bedRef || null;
+    const defaultReason = isInpatient
+      ? `Retorno a Cama DEIS (Hab ${bedRef.roomId} — Cama ${bedRef.bedId})`
+      : 'Retorno a Espera en Urgencia';
+    const reasonText = exitInfo?.destinoRetiro || defaultReason;
+
+    const historyRecord = {
+      id: `pd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      isNonDeis: true,
+      origenTipo: isInpatient ? 'inpatient' : 'waiting',
+      bedRef,
+      unitId: unit.id,
+      unitLabel: unit.label,
+      sector: unit.sector,
+      floor: unit.floor,
+      waitingPatientId: unit.patient.waitingPatientId || null,
+      nombre: unit.patient.nombre || 'Paciente',
+      rut: unit.patient.rut || '—',
+      edad: unit.patient.edad || '—',
+      sexo: unit.patient.sexo || '—',
+      diagnostico: unit.patient.diagnostico || '',
+      dxPrincipal: unit.patient.dxPrincipal || '',
+      origenAlta: unit.patient.origenAlta || (isInpatient ? `Hab ${bedRef.roomId} — Cama ${bedRef.bedId}` : 'Lista de Espera'),
+      requestedAt: unit.patient.requestedAt || null,
+      assignedAt: unit.patient.assignedAt || null,
+      fechaIngresoPostAlta: unit.patient.fechaIngresoPostAlta || nowIso,
+      fechaSalidaEfectiva: nowIso,
+      destinoRetiro: reasonText,
+      notasEnfermeria: unit.patient.notasEnfermeria || '',
+      notasIntermedias: Array.isArray(unit.patient.notasIntermedias) ? unit.patient.notasIntermedias : [],
+      observacionesSalida: exitInfo?.observacionesSalida || '',
+      ingresadoPor: unit.patient.ingresadoPor || '',
+      egresadoPor: exitInfo?.registradoPor || currentUser?.name || currentUser?.username || ''
+    };
+
+    await appendPostDischargeHistory(historyRecord);
+
+    // Liberar el cupo en appState/postDischargeUnits
+    await setPostDischargeUnits(prev => {
+      const normalized = normalizePostDischargeUnits(prev);
+      return normalized.map(u =>
+        u.id === unitId ? { ...u, status: 'available', patient: null, updatedAt: nowIso } : u
+      );
+    });
+
+    // Si el paciente es hospitalizado en cama DEIS (conserva su cama, estadía y gestiones), actualizar trazabilidad en beds
+    if (!exitInfo.skipBedClear && isInpatient && bedRef) {
+      await updateDeisBedFields(bedRef.roomId, bedRef.bedId, (b) => {
+        const closedMovs = Array.isArray(b.movimientosIntermedios)
+          ? b.movimientosIntermedios.map(m =>
+              !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: reasonText } : m
+            )
+          : [];
+        const returnEv = {
+          id: Date.now().toString(),
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: exitInfo?.registradoPor || currentUser?.name || 'Gestor',
+          role: currentUser?.roleName || currentUser?.role || 'Gestor',
+          note: `🔄 Salida de ${unit.label}: ${reasonText}.${exitInfo?.observacionesSalida ? ` Obs: ${exitInfo.observacionesSalida}` : ''} Paciente continúa hospitalizado en su cama DEIS.`
+        };
+        return {
+          ubicacionIntermedia: null,
+          movimientosIntermedios: closedMovs,
+          evolutions: [returnEv, ...(Array.isArray(b.evolutions) ? b.evolutions : [])]
+        };
+      }).catch(err => console.warn('[App] Aviso actualizando cama DEIS al liberar cupo intermedio:', err));
+      return;
+    }
+
+    // Si el paciente sigue en Lista de Espera (ej. liberado desde el panel SAIP/Pabellón), actualizar waitingList conservando su requestedAt
+    const waitId = unit.patient.waitingPatientId;
+    if (!exitInfo.skipWaitingListClear && waitId) {
+      const waitPatient = waitingList.find(p => String(p.id) === String(waitId));
+      if (waitPatient) {
+        const closedMovs = Array.isArray(waitPatient.movimientosIntermedios)
+          ? waitPatient.movimientosIntermedios.map(m =>
+              !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: reasonText } : m
+            )
+          : [];
+        const newEv = {
+          id: Date.now().toString(),
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: exitInfo?.registradoPor || currentUser?.name || 'Gestor',
+          role: currentUser?.roleName || currentUser?.role || 'Gestor',
+          note: `🔄 Salida de espera intermedia (${unit.label}): ${reasonText}. Continúa en Lista de Espera DEIS.`
+        };
+        await updateFirestoreDoc('waitingList', waitId, {
+          ubicacionIntermedia: null,
+          movimientosIntermedios: closedMovs,
+          evolutions: [newEv, ...(Array.isArray(waitPatient.evolutions) ? waitPatient.evolutions : [])]
+        }).catch(err => console.warn('[App] Aviso actualizando waitingList al liberar cupo:', err));
+      }
+    }
+  }, [postDischargeUnits, setPostDischargeUnits, waitingList, currentUser, updateDeisBedFields]);
+
+  const handleMoveInpatientIntermediate = useCallback(async (roomId, bed, movementData) => {
+    if (!bed || roomId === undefined || bed.id === undefined) return;
+    const nowIso = new Date().toISOString();
+    const found = findBedInBedsData(bedsData, roomId, bed.id);
+    const liveBed = found?.bed || bed;
+    const prevUnitId = liveBed.ubicacionIntermedia?.unitId || null;
+
+    if (movementData.action === 'clear') {
+      if (prevUnitId) {
+        await handleReleaseIntermediateUnit(prevUnitId, {
+          destinoRetiro: `Retorno a Cama DEIS (Hab ${roomId} — Cama ${bed.id})`,
+          observacionesSalida: movementData.observaciones || '',
+          registradoPor: currentUser?.name || currentUser?.username || 'Usuario'
+        });
+      } else {
+        await updateDeisBedFields(roomId, bed.id, (b) => ({
+          ubicacionIntermedia: null,
+          movimientosIntermedios: Array.isArray(b.movimientosIntermedios)
+            ? b.movimientosIntermedios.map(m => !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Retorno a Cama DEIS (Hab ${roomId} — Cama ${bed.id})` } : m)
+            : []
+        }));
+      }
+      return;
+    }
+
+    const bedType = liveBed.tag || liveBed.type || '';
+    const bedRef = {
+      roomId: String(roomId),
+      bedId: String(bed.id),
+      bedType,
+      floor: found?.floor || '',
+      sector: found?.sector || ''
+    };
+
+    // 1. Si ya estaba en otro cupo intermedio, cerrar tramo anterior en historial mensual
+    if (prevUnitId && prevUnitId !== movementData.unitId) {
+      const prevUnit = postDischargeUnits.find(u => u.id === prevUnitId);
+      if (prevUnit?.patient) {
+        await appendPostDischargeHistory({
+          id: `pd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          isNonDeis: true,
+          origenTipo: 'inpatient',
+          bedRef,
+          unitId: prevUnit.id,
+          unitLabel: prevUnit.label,
+          sector: prevUnit.sector,
+          floor: prevUnit.floor,
+          waitingPatientId: null,
+          nombre: prevUnit.patient.nombre || liveBed.patient || 'Paciente',
+          rut: prevUnit.patient.rut || liveBed.rut || '—',
+          edad: prevUnit.patient.edad || (liveBed.age ? `${liveBed.age} años` : '—'),
+          sexo: prevUnit.patient.sexo || liveBed.sex || liveBed.sexo || '—',
+          diagnostico: prevUnit.patient.diagnostico || '',
+          dxPrincipal: prevUnit.patient.dxPrincipal || liveBed.dxPrincipal || '',
+          origenAlta: `Hab ${roomId} — Cama ${bed.id}${bedType ? ` (${bedType})` : ''}`,
+          assignedAt: liveBed.assignedAt || null,
+          requestedAt: liveBed.originalWaitingRequest?.requestedAt || null,
+          fechaIngresoPostAlta: prevUnit.patient.fechaIngresoPostAlta || nowIso,
+          fechaSalidaEfectiva: nowIso,
+          destinoRetiro: `Cambio a ${movementData.sector}`,
+          notasEnfermeria: prevUnit.patient.notasEnfermeria || '',
+          notasIntermedias: Array.isArray(prevUnit.patient.notasIntermedias) ? prevUnit.patient.notasIntermedias : (Array.isArray(liveBed.notasIntermedias) ? liveBed.notasIntermedias : []),
+          observacionesSalida: movementData.observaciones || '',
+          ingresadoPor: prevUnit.patient.ingresadoPor || '',
+          egresadoPor: currentUser?.name || currentUser?.username || ''
+        });
+      }
+    }
+
+    // 2. Ocupar el cupo intermedio en SAIP / Pabellón-Recuperación CONSERVANDO intacta su cama DEIS
+    const targetUnit = postDischargeUnits.find(u => u.id === movementData.unitId);
+    const unitLabel = targetUnit?.label || movementData.unitId;
+    const sector = targetUnit?.sector || movementData.sector;
+
+    const unitPatientPayload = {
+      origenTipo: 'inpatient',
+      waitingPatientId: null,
+      bedRef,
+      nombre: liveBed.patient || 'Paciente',
+      rut: liveBed.rut || '—',
+      edad: liveBed.age ? `${liveBed.age} años` : (liveBed.edad || '—'),
+      sexo: liveBed.sex || liveBed.sexo || '—',
+      diagnostico: Array.isArray(liveBed.diagnosis) ? liveBed.diagnosis.join(' | ') : (liveBed.diagnosis || ''),
+      dxPrincipal: liveBed.dxPrincipal || '',
+      origenAlta: `Hab ${roomId} — Cama ${bed.id}${bedType ? ` (${bedType})` : ''}`,
+      bedTypeRequired: bedType || '—',
+      assignedAt: liveBed.assignedAt || nowIso,
+      requestedAt: liveBed.originalWaitingRequest?.requestedAt || null,
+      fechaIngresoPostAlta: nowIso,
+      observaciones: movementData.observaciones || '',
+      notasEnfermeria: movementData.observaciones || '',
+      notasIntermedias: Array.isArray(liveBed.notasIntermedias) ? liveBed.notasIntermedias : [],
+      ingresadoPor: currentUser?.name || currentUser?.username || 'Usuario'
+    };
+
+    await setPostDischargeUnits(prev => {
+      const normalized = normalizePostDischargeUnits(prev);
+      return normalized.map(u => {
+        if (prevUnitId && u.id === prevUnitId && prevUnitId !== movementData.unitId) {
+          return { ...u, status: 'available', patient: null, updatedAt: nowIso };
+        }
+        if (u.id === movementData.unitId) {
+          return { ...u, status: 'occupied', patient: unitPatientPayload, updatedAt: nowIso };
+        }
+        return u;
+      });
+    });
+
+    const newLocation = {
+      sector,
+      unitId: movementData.unitId,
+      unitLabel,
+      enteredAt: nowIso,
+      user: currentUser?.name || currentUser?.username || 'Usuario'
+    };
+
+    const newMovEntry = {
+      id: `mov_${Date.now()}`,
+      ...newLocation,
+      origenTipo: 'inpatient',
+      observaciones: movementData.observaciones || '',
+      exitedAt: null,
+      exitReason: null
+    };
+
+    await updateDeisBedFields(roomId, bed.id, (b) => {
+      const priorMovs = Array.isArray(b.movimientosIntermedios)
+        ? b.movimientosIntermedios.map(m =>
+            !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Cambio a ${unitLabel}` } : m
+          )
+        : [];
+      const moveEv = {
+        id: Date.now().toString(),
+        timestamp: new Date().toLocaleString('es-CL'),
+        user: currentUser?.name || 'Gestor',
+        role: currentUser?.roleName || currentUser?.role || 'Gestor',
+        note: `🔄 Derivación temporal (No DEIS): Paciente trasladado a ${unitLabel} (${sector}) conservando Cama DEIS (Hab ${roomId} — Cama ${bed.id}) y estadía.${movementData.observaciones ? ` Obs: ${movementData.observaciones}` : ''}`
+      };
+      return {
+        ubicacionIntermedia: newLocation,
+        movimientosIntermedios: [...priorMovs, newMovEntry],
+        evolutions: [moveEv, ...(Array.isArray(b.evolutions) ? b.evolutions : [])]
+      };
+    });
+  }, [bedsData, postDischargeUnits, setPostDischargeUnits, currentUser, handleReleaseIntermediateUnit, updateDeisBedFields]);
+
+  const handleSyncIntermediateBedRef = useCallback(async (unitId, newBedRef) => {
+    if (!unitId || !newBedRef) return;
+    const nowIso = new Date().toISOString();
+    await setPostDischargeUnits(prev => {
+      const normalized = normalizePostDischargeUnits(prev);
+      return normalized.map(u => {
+        if (u.id !== unitId || !u.patient || u.patient.origenTipo !== 'inpatient') return u;
+        return {
+          ...u,
+          patient: {
+            ...u.patient,
+            bedRef: {
+              roomId: String(newBedRef.roomId),
+              bedId: String(newBedRef.bedId),
+              bedType: newBedRef.bedType || u.patient.bedRef?.bedType || '',
+              floor: newBedRef.floor || u.patient.bedRef?.floor || '',
+              sector: newBedRef.sector || u.patient.bedRef?.sector || ''
+            },
+            origenAlta: `Hab ${newBedRef.roomId} — Cama ${newBedRef.bedId}${newBedRef.bedType ? ` (${newBedRef.bedType})` : ''}`
+          },
+          updatedAt: nowIso
+        };
+      });
+    });
+  }, [setPostDischargeUnits]);
+
+  const handleMoveWaitingIntermediate = useCallback(async (patient, movementData) => {
+    if (!patient?.id) return;
+    const nowIso = new Date().toISOString();
+    const prevUnitId = patient.ubicacionIntermedia?.unitId || null;
+
+    // 1. Si ya estaba en un cupo intermedio distinto (o se pidió liberar), cerrar tramo previo en historial y liberar cupo anterior
+    if (prevUnitId && (movementData.action === 'clear' || prevUnitId !== movementData.unitId)) {
+      const prevUnit = postDischargeUnits.find(u => u.id === prevUnitId);
+      if (prevUnit?.patient) {
+        const exitReason = movementData.action === 'clear'
+          ? 'Retorno a Espera en Urgencia'
+          : `Cambio a ${movementData.sector}`;
+        await appendPostDischargeHistory({
+          id: `pd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          isNonDeis: true,
+          unitId: prevUnit.id,
+          unitLabel: prevUnit.label,
+          sector: prevUnit.sector,
+          floor: prevUnit.floor,
+          waitingPatientId: patient.id,
+          nombre: prevUnit.patient.nombre || patient.name || 'Paciente',
+          rut: prevUnit.patient.rut || patient.rut || '—',
+          edad: prevUnit.patient.edad || (patient.age ? `${patient.age} años` : '—'),
+          sexo: prevUnit.patient.sexo || patient.sexo || patient.sex || '—',
+          diagnostico: prevUnit.patient.diagnostico || '',
+          dxPrincipal: prevUnit.patient.dxPrincipal || patient.dxPrincipal || '',
+          origenAlta: prevUnit.patient.origenAlta || patient.origin || 'Lista de Espera',
+          requestedAt: patient.requestedAt || null,
+          fechaIngresoPostAlta: prevUnit.patient.fechaIngresoPostAlta || nowIso,
+          fechaSalidaEfectiva: nowIso,
+          destinoRetiro: exitReason,
+          notasEnfermeria: prevUnit.patient.notasEnfermeria || '',
+          notasIntermedias: Array.isArray(prevUnit.patient.notasIntermedias) ? prevUnit.patient.notasIntermedias : (Array.isArray(patient.notasIntermedias) ? patient.notasIntermedias : []),
+          observacionesSalida: movementData.observaciones || '',
+          ingresadoPor: prevUnit.patient.ingresadoPor || '',
+          egresadoPor: currentUser?.name || currentUser?.username || ''
+        });
+      }
+    }
+
+    const priorMovs = Array.isArray(patient.movimientosIntermedios)
+      ? patient.movimientosIntermedios.map(m =>
+          !m.exitedAt
+            ? {
+                ...m,
+                exitedAt: nowIso,
+                exitReason: movementData.action === 'clear'
+                  ? 'Retorno a Espera en Urgencia'
+                  : `Cambio a ${movementData.sector}`
+              }
+            : m
+        )
+      : [];
+
+    if (movementData.action === 'clear') {
+      await setPostDischargeUnits(prev => {
+        const normalized = normalizePostDischargeUnits(prev);
+        return normalized.map(u =>
+          u.id === prevUnitId ? { ...u, status: 'available', patient: null, updatedAt: nowIso } : u
+        );
+      });
+
+      const returnEv = {
+        id: Date.now().toString(),
+        timestamp: new Date().toLocaleString('es-CL'),
+        user: currentUser?.name || 'Gestor',
+        role: currentUser?.roleName || currentUser?.role || 'Gestor',
+        note: `🔄 Retorno desde ${patient.ubicacionIntermedia?.unitLabel || 'sala intermedia'} a espera estándar en Urgencia.${movementData.observaciones ? ` Obs: ${movementData.observaciones}` : ''}`
+      };
+
+      await updateFirestoreDoc('waitingList', patient.id, {
+        ubicacionIntermedia: null,
+        movimientosIntermedios: priorMovs,
+        evolutions: [returnEv, ...(Array.isArray(patient.evolutions) ? patient.evolutions : [])]
+      });
+      return;
+    }
+
+    // 2. Ocupar nuevo cupo en SAIP o Pabellón / Recuperación sin tocar requestedAt
+    const targetUnit = postDischargeUnits.find(u => u.id === movementData.unitId);
+    const unitLabel = targetUnit?.label || movementData.unitId;
+    const sector = targetUnit?.sector || movementData.sector;
+
+    const unitPatientPayload = {
+      origenTipo: 'waiting',
+      waitingPatientId: patient.id,
+      bedRef: null,
+      nombre: patient.name || patient.patient || 'Paciente',
+      rut: patient.rut || '—',
+      edad: patient.age ? `${patient.age} años` : (patient.edad || '—'),
+      sexo: patient.sexo || patient.sex || '—',
+      diagnostico: Array.isArray(patient.diagnosis) ? patient.diagnosis.join(' | ') : (patient.diagnosis || ''),
+      dxPrincipal: patient.dxPrincipal || '',
+      origenAlta: patient.origin || 'Lista de Espera Urgencia',
+      bedTypeRequired: patient.bedTypeRequired || '—',
+      requestedAt: patient.requestedAt || nowIso,
+      fechaIngresoPostAlta: nowIso,
+      observaciones: movementData.observaciones || '',
+      notasEnfermeria: movementData.observaciones || '',
+      notasIntermedias: Array.isArray(patient.notasIntermedias) ? patient.notasIntermedias : [],
+      ingresadoPor: currentUser?.name || currentUser?.username || 'Usuario'
+    };
+
+    await setPostDischargeUnits(prev => {
+      const normalized = normalizePostDischargeUnits(prev);
+      return normalized.map(u => {
+        if (prevUnitId && u.id === prevUnitId && prevUnitId !== movementData.unitId) {
+          return { ...u, status: 'available', patient: null, updatedAt: nowIso };
+        }
+        if (u.id === movementData.unitId) {
+          return { ...u, status: 'occupied', patient: unitPatientPayload, updatedAt: nowIso };
+        }
+        return u;
+      });
+    });
+
+    const newLocation = {
+      sector,
+      unitId: movementData.unitId,
+      unitLabel,
+      enteredAt: nowIso,
+      user: currentUser?.name || currentUser?.username || 'Usuario'
+    };
+
+    const newMovEntry = {
+      id: `mov_${Date.now()}`,
+      ...newLocation,
+      observaciones: movementData.observaciones || '',
+      exitedAt: null,
+      exitReason: null
+    };
+
+    const moveEv = {
+      id: Date.now().toString(),
+      timestamp: new Date().toLocaleString('es-CL'),
+      user: currentUser?.name || 'Gestor',
+      role: currentUser?.roleName || currentUser?.role || 'Gestor',
+      note: `🔄 Movimiento intermedio (No DEIS): Paciente trasladado a ${unitLabel} (${sector}) manteniendo espera activa por cama DEIS.${movementData.observaciones ? ` Obs: ${movementData.observaciones}` : ''}`
+    };
+
+    await updateFirestoreDoc('waitingList', patient.id, {
+      ubicacionIntermedia: newLocation,
+      movimientosIntermedios: [...priorMovs, newMovEntry],
+      evolutions: [moveEv, ...(Array.isArray(patient.evolutions) ? patient.evolutions : [])]
+    });
+  }, [postDischargeUnits, setPostDischargeUnits, currentUser]);
+
+  const handleAddIntermediateNote = useCallback(async (patient, contenido, unitOverride = null) => {
+    const cleanText = String(contenido || '').trim();
+    if (!cleanText || !patient) return null;
+
+    const unitId = unitOverride?.id || patient.ubicacionIntermedia?.unitId || null;
+    const matchedUnit = unitId ? postDischargeUnits.find(u => u.id === unitId) : null;
+    const inpatientBedRef =
+      unitOverride?.patient?.bedRef ||
+      matchedUnit?.patient?.bedRef ||
+      (patient.roomId && patient.roomId !== 'Espera' && patient.id !== undefined
+        ? { roomId: String(patient.roomId), bedId: String(patient.id) }
+        : null);
+    const isInpatient = Boolean(inpatientBedRef && !patient.isWaiting);
+
+    const unitInfo = {
+      unitLabel: unitOverride?.label || matchedUnit?.label || patient.ubicacionIntermedia?.unitLabel || (isInpatient ? `Hab ${inpatientBedRef.roomId} — Cama ${inpatientBedRef.bedId}` : 'Lista de Espera'),
+      sector: unitOverride?.sector || matchedUnit?.sector || patient.ubicacionIntermedia?.sector || (isInpatient ? 'Cama DEIS' : 'Espera')
+    };
+
+    const noteEntry = createClinicalNoteEntry(cleanText, currentUser, unitInfo);
+
+    // 1A. Si es paciente hospitalizado en cama DEIS, guardar en beds (notasIntermedias + evolutions)
+    if (isInpatient && inpatientBedRef) {
+      await updateDeisBedFields(inpatientBedRef.roomId, inpatientBedRef.bedId, (b) => {
+        const nextNotes = [noteEntry, ...(Array.isArray(b.notasIntermedias) ? b.notasIntermedias : [])];
+        const evEntry = {
+          id: noteEntry.id,
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: noteEntry.usuario,
+          role: noteEntry.rol,
+          note: `📝 [${unitInfo.unitLabel}] ${cleanText}`
+        };
+        return {
+          notasIntermedias: nextNotes,
+          evolutions: [evEntry, ...(Array.isArray(b.evolutions) ? b.evolutions : [])]
+        };
+      }).catch(err => console.warn('[App] Aviso guardando nota en cama DEIS:', err));
+    } else {
+      // 1B. Si es paciente en Lista de Espera, guardar en waitingList/{id}
+      const waitPatient = waitingList.find(p => String(p.id) === String(patient.id));
+      if (waitPatient) {
+        const nextNotes = [noteEntry, ...(Array.isArray(waitPatient.notasIntermedias) ? waitPatient.notasIntermedias : [])];
+        const evEntry = {
+          id: noteEntry.id,
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: noteEntry.usuario,
+          role: noteEntry.rol,
+          note: `📝 [${unitInfo.unitLabel}] ${cleanText}`
+        };
+        await updateFirestoreDoc('waitingList', waitPatient.id, {
+          notasIntermedias: nextNotes,
+          evolutions: [evEntry, ...(Array.isArray(waitPatient.evolutions) ? waitPatient.evolutions : [])]
+        }).catch(err => console.warn('[App] Aviso guardando nota en waitingList:', err));
+      }
+    }
+
+    // 2. Sincronizar en el cupo activo de SAIP / Pabellón-Recuperación
+    if (unitId) {
+      await setPostDischargeUnits(prev => {
+        const normalized = normalizePostDischargeUnits(prev);
+        return normalized.map(u => {
+          if (u.id !== unitId || !u.patient) return u;
+          const prevUnitNotes = Array.isArray(u.patient.notasIntermedias) ? u.patient.notasIntermedias : [];
+          return {
+            ...u,
+            patient: {
+              ...u.patient,
+              notasEnfermeria: cleanText,
+              notasIntermedias: [noteEntry, ...prevUnitNotes.filter(n => n?.id !== noteEntry.id)]
+            },
+            updatedAt: new Date().toISOString()
+          };
+        });
+      });
+    }
+
+    return noteEntry;
+  }, [postDischargeUnits, setPostDischargeUnits, waitingList, currentUser, updateDeisBedFields]);
+
+  const handleDeleteIntermediateNote = useCallback(async (patient, noteId, unitOverride = null) => {
+    if (!noteId || !patient) return;
+    const unitId = unitOverride?.id || patient.ubicacionIntermedia?.unitId || null;
+    const matchedUnit = unitId ? postDischargeUnits.find(u => u.id === unitId) : null;
+    const inpatientBedRef =
+      unitOverride?.patient?.bedRef ||
+      matchedUnit?.patient?.bedRef ||
+      (patient.roomId && patient.roomId !== 'Espera' && patient.id !== undefined
+        ? { roomId: String(patient.roomId), bedId: String(patient.id) }
+        : null);
+    const isInpatient = Boolean(inpatientBedRef && !patient.isWaiting);
+
+    if (isInpatient && inpatientBedRef) {
+      await updateDeisBedFields(inpatientBedRef.roomId, inpatientBedRef.bedId, (b) => ({
+        notasIntermedias: (Array.isArray(b.notasIntermedias) ? b.notasIntermedias : []).filter(n => n?.id !== noteId),
+        evolutions: (Array.isArray(b.evolutions) ? b.evolutions : []).filter(e => e?.id !== noteId)
+      })).catch(err => console.warn('[App] Aviso eliminando nota en cama DEIS:', err));
+    } else {
+      const waitPatient = waitingList.find(p => String(p.id) === String(patient.id));
+      if (waitPatient) {
+        const nextNotes = (Array.isArray(waitPatient.notasIntermedias) ? waitPatient.notasIntermedias : []).filter(n => n?.id !== noteId);
+        const nextEvs = (Array.isArray(waitPatient.evolutions) ? waitPatient.evolutions : []).filter(e => e?.id !== noteId);
+        await updateFirestoreDoc('waitingList', waitPatient.id, {
+          notasIntermedias: nextNotes,
+          evolutions: nextEvs
+        }).catch(err => console.warn('[App] Aviso eliminando nota en waitingList:', err));
+      }
+    }
+
+    if (unitId) {
+      await setPostDischargeUnits(prev => {
+        const normalized = normalizePostDischargeUnits(prev);
+        return normalized.map(u => {
+          if (u.id !== unitId || !u.patient) return u;
+          const nextUnitNotes = (Array.isArray(u.patient.notasIntermedias) ? u.patient.notasIntermedias : []).filter(n => n?.id !== noteId);
+          return {
+            ...u,
+            patient: {
+              ...u.patient,
+              notasEnfermeria: nextUnitNotes[0]?.contenido || '',
+              notasIntermedias: nextUnitNotes
+            },
+            updatedAt: new Date().toISOString()
+          };
+        });
+      });
+    }
+  }, [postDischargeUnits, setPostDischargeUnits, waitingList, updateDeisBedFields]);
+
+  const handleMovePostDischargeUnit = useCallback(async (fromUnitId, toUnitId, observation = '') => {
+    const source = postDischargeUnits.find(u => u.id === fromUnitId);
+    const target = postDischargeUnits.find(u => u.id === toUnitId);
+    if (!source?.patient || !target || target.status === 'occupied') return;
+    const nowIso = new Date().toISOString();
+    const isInpatient = source.patient.origenTipo === 'inpatient' && Boolean(source.patient.bedRef);
+    const bedRef = source.patient.bedRef || null;
+
+    // 1. Cerrar tramo previo en historial mensual (trazabilidad completa del cambio de unidad intermedia)
+    await appendPostDischargeHistory({
+      id: `pd_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      isNonDeis: true,
+      origenTipo: isInpatient ? 'inpatient' : 'waiting',
+      bedRef,
+      unitId: source.id,
+      unitLabel: source.label,
+      sector: source.sector,
+      floor: source.floor,
+      waitingPatientId: source.patient.waitingPatientId || null,
+      nombre: source.patient.nombre || 'Paciente',
+      rut: source.patient.rut || '—',
+      edad: source.patient.edad || '—',
+      sexo: source.patient.sexo || '—',
+      diagnostico: source.patient.diagnostico || '',
+      dxPrincipal: source.patient.dxPrincipal || '',
+      origenAlta: source.patient.origenAlta || (isInpatient ? `Hab ${bedRef.roomId} — Cama ${bedRef.bedId}` : 'Lista de Espera'),
+      requestedAt: source.patient.requestedAt || null,
+      assignedAt: source.patient.assignedAt || null,
+      fechaIngresoPostAlta: source.patient.fechaIngresoPostAlta || nowIso,
+      fechaSalidaEfectiva: nowIso,
+      destinoRetiro: `Cambio de Unidad Intermedia (${target.label})`,
+      notasEnfermeria: source.patient.notasEnfermeria || '',
+      notasIntermedias: Array.isArray(source.patient.notasIntermedias) ? source.patient.notasIntermedias : [],
+      observacionesSalida: observation || '',
+      ingresadoPor: source.patient.ingresadoPor || '',
+      egresadoPor: currentUser?.name || currentUser?.username || ''
+    });
+
+    const movedPatientPayload = {
+      ...source.patient,
+      fechaIngresoPostAlta: nowIso,
+      observaciones: observation || source.patient.observaciones || ''
+    };
+
+    await setPostDischargeUnits(prev => {
+      const normalized = normalizePostDischargeUnits(prev);
+      return normalized.map(u => {
+        if (u.id === fromUnitId) return { ...u, status: 'available', patient: null, updatedAt: nowIso };
+        if (u.id === toUnitId) return { ...u, status: 'occupied', patient: movedPatientPayload, updatedAt: nowIso };
+        return u;
+      });
+    });
+
+    const updatedLocation = {
+      sector: target.sector,
+      unitId: target.id,
+      unitLabel: target.label,
+      enteredAt: nowIso,
+      user: currentUser?.name || currentUser?.username || 'Usuario'
+    };
+
+    // 2A. Sincronizar en cama DEIS si es paciente hospitalizado (conserva su cama y estadía)
+    if (isInpatient && bedRef) {
+      await updateDeisBedFields(bedRef.roomId, bedRef.bedId, (b) => {
+        const updatedMovs = Array.isArray(b.movimientosIntermedios)
+          ? [
+              ...b.movimientosIntermedios.map(m =>
+                !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Cambio a ${target.label}` } : m
+              ),
+              { id: `mov_${Date.now()}`, ...updatedLocation, origenTipo: 'inpatient', observaciones: observation || '', exitedAt: null, exitReason: null }
+            ]
+          : [{ id: `mov_${Date.now()}`, ...updatedLocation, origenTipo: 'inpatient', observaciones: observation || '', exitedAt: null, exitReason: null }];
+        const moveEv = {
+          id: Date.now().toString(),
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: currentUser?.name || 'Gestor',
+          role: currentUser?.roleName || currentUser?.role || 'Gestor',
+          note: `🔄 Cambio de unidad intermedia (No DEIS): ${source.label} → ${target.label}.${observation ? ` Obs: ${observation}` : ''} Conserva Cama DEIS (Hab ${bedRef.roomId} — Cama ${bedRef.bedId}).`
+        };
+        return {
+          ubicacionIntermedia: updatedLocation,
+          movimientosIntermedios: updatedMovs,
+          evolutions: [moveEv, ...(Array.isArray(b.evolutions) ? b.evolutions : [])]
+        };
+      }).catch(err => console.warn('[App] Aviso actualizando cama DEIS al reubicar cupo:', err));
+      return;
+    }
+
+    // 2B. Sincronizar en waitingList conservando requestedAt y agregando trazabilidad
+    const waitId = source.patient.waitingPatientId;
+    if (waitId) {
+      const waitPatient = waitingList.find(p => String(p.id) === String(waitId));
+      if (waitPatient) {
+        const updatedMovs = Array.isArray(waitPatient.movimientosIntermedios)
+          ? [
+              ...waitPatient.movimientosIntermedios.map(m =>
+                !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Cambio a ${target.label}` } : m
+              ),
+              { id: `mov_${Date.now()}`, ...updatedLocation, observaciones: observation || '', exitedAt: null, exitReason: null }
+            ]
+          : [{ id: `mov_${Date.now()}`, ...updatedLocation, observaciones: observation || '', exitedAt: null, exitReason: null }];
+        const moveEv = {
+          id: Date.now().toString(),
+          timestamp: new Date().toLocaleString('es-CL'),
+          user: currentUser?.name || 'Gestor',
+          role: currentUser?.roleName || currentUser?.role || 'Gestor',
+          note: `🔄 Cambio de unidad intermedia (No DEIS): ${source.label} → ${target.label}.${observation ? ` Obs: ${observation}` : ''} Mantiene espera activa por cama DEIS.`
+        };
+        await updateFirestoreDoc('waitingList', waitId, {
+          ubicacionIntermedia: updatedLocation,
+          movimientosIntermedios: updatedMovs,
+          evolutions: [moveEv, ...(Array.isArray(waitPatient.evolutions) ? waitPatient.evolutions : [])]
+        }).catch(err => console.warn('[App] Aviso actualizando waitingList al reubicar cupo:', err));
+      }
+    }
+  }, [postDischargeUnits, setPostDischargeUnits, waitingList, currentUser, updateDeisBedFields]);
+
+  const handleConfirmAltaInpatientFromPanel = useCallback(async (unit, formData) => {
+    const bedRef = unit?.patient?.bedRef;
+    if (!bedRef) return;
+    const found = findBedInBedsData(bedsData, bedRef.roomId, bedRef.bedId);
+    const liveBed = found?.bed;
+    if (!liveBed) {
+      toast.error('No se encontró la cama DEIS asociada a este paciente.');
+      return;
+    }
+
+    const nowIso = formData.fechaAlta || new Date().toISOString();
+    const closedMovs = Array.isArray(liveBed.movimientosIntermedios)
+      ? liveBed.movimientosIntermedios.map(m =>
+          !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Alta Médica desde ${unit.label} (${formData.destino || 'Sin destino'})` } : m
+        )
+      : [];
+    const notas = Array.isArray(liveBed.notasIntermedias)
+      ? liveBed.notasIntermedias
+      : (Array.isArray(unit?.patient?.notasIntermedias) ? unit.patient.notasIntermedias : []);
+
+    // eslint-disable-next-line no-unused-vars
+    const { dischargeHistory: _dh, previousPatient: _pp, lastDischarge: _ld, ...bedDataOnly } = liveBed;
+    const cleanDischargeRecord = {
+      ...bedDataOnly,
+      id: `dis_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      _dischargeId: Date.now(),
+      _logId: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      _loggedAt: new Date().toISOString(),
+      _source: 'cama',
+      piso: found.floor || '—',
+      sector: found.sector || '—',
+      habitacion: bedRef.roomId,
+      cama: bedRef.bedId,
+      bedType: liveBed.tag || liveBed.type || bedRef.bedType || '',
+      movimientosIntermedios: closedMovs,
+      notasIntermedias: notas,
+      ubicacionIntermedia: null,
+      destino: formData.destino || 'No definido',
+      establecimientoRed: formData.establecimientoRed || '',
+      otroEstablecimientoDetalle: formData.otroEstablecimientoDetalle || '',
+      redPrivadaDetalle: formData.redPrivadaDetalle || '',
+      observaciones: formData.observaciones || '',
+      cleaningAt: nowIso,
+      dischargeAt: nowIso
+    };
+
+    await addFirestoreDoc('discharges', cleanDischargeRecord);
+
+    const previousPatientInfo = {
+      patient: liveBed.patient,
+      rut: liveBed.rut,
+      cleaningAt: nowIso,
+      _dischargeId: cleanDischargeRecord._dischargeId,
+      dischargeDocId: cleanDischargeRecord.id
+    };
+
+    if (formData.destino === 'Hospitalización domiciliaria') {
+      await updateDeisBedFields(bedRef.roomId, bedRef.bedId, {
+        status: 'pending_hodom',
+        ubicacionIntermedia: null,
+        movimientosIntermedios: closedMovs,
+        notasIntermedias: notas,
+        previousPatient: previousPatientInfo
+      });
+      if (formData.hodomData) {
+        await addFirestoreDoc('hodomRequests', formData.hodomData);
+      }
+    } else {
+      await updateDeisBedFields(bedRef.roomId, bedRef.bedId, {
+        status: 'cleaning',
+        patient: null,
+        rut: null,
+        age: null,
+        fechaNacimiento: null,
+        sex: null,
+        prevision: null,
+        comuna: null,
+        medicoSol: null,
+        especialidadMedico: null,
+        requisitosUGP: null,
+        reqEnfermeria: null,
+        procedimientosPendientes: null,
+        aislamiento: null,
+        servicioSol: null,
+        destino: null,
+        prioridad: null,
+        diagnosis: null,
+        dxPrincipal: null,
+        dxCie10: null,
+        dxGrupo: null,
+        secondaryCodes: [],
+        grdId: null,
+        grdName: null,
+        projectedDays: null,
+        assignedAt: null,
+        projectedReleaseDate: null,
+        waitMinutes: null,
+        info: null,
+        especialidadTratante: null,
+        severity: null,
+        interconsultas: [],
+        novedades: [],
+        evolutions: [],
+        ubicacionIntermedia: null,
+        movimientosIntermedios: [],
+        notasIntermedias: [],
+        previousPatient: previousPatientInfo,
+        originalWaitingRequest: null
+      });
+    }
+
+    if (unit?.id) {
+      await handleReleaseIntermediateUnit(unit.id, {
+        destinoRetiro: `Alta Médica desde Cama DEIS (${formData.destino || 'Sin destino'})`,
+        observacionesSalida: formData.observaciones || '',
+        registradoPor: currentUser?.name || currentUser?.username || 'Usuario',
+        skipBedClear: true
+      });
+    }
+
+    toast.success(`Alta médica registrada para ${liveBed.patient}. Cama ${bedRef.bedId} enviada a aseo y cupo ${unit?.label || ''} liberado.`);
+  }, [bedsData, updateDeisBedFields, handleReleaseIntermediateUnit, currentUser]);
+
+  const handleRequestAssignDeisBedFromPanel = useCallback((waitingPatient, chosenBed) => {
+    setPendingExternalAssignment({
+      patient: waitingPatient,
+      roomId: chosenBed.roomId,
+      bedId: chosenBed.bedId,
+      serviceMismatch: !chosenBed.isCompatible,
+      bedType: chosenBed.bedType
+    });
+    setCurrentView('dashboard');
+  }, []);
+
+  const handleConfirmEgresoWaitingFromPanel = useCallback(async (waitingPatient, unit, formData) => {
+    const nowIso = formData.fechaAlta || new Date().toISOString();
+    const orig = waitingPatient || {};
+    const closedMovs = Array.isArray(orig.movimientosIntermedios)
+      ? orig.movimientosIntermedios.map(m =>
+          !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: `Egreso desde Lista de Espera (${formData.destino || 'Sin destino'})` } : m
+        )
+      : [];
+    const notas = Array.isArray(orig.notasIntermedias)
+      ? orig.notasIntermedias
+      : (Array.isArray(unit?.patient?.notasIntermedias) ? unit.patient.notasIntermedias : []);
+
+    const dischargeRecord = {
+      ...orig,
+      id: `wait_dis_${orig.id || Date.now()}`,
+      _logId: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      _loggedAt: new Date().toISOString(),
+      _source: 'waitingList',
+      piso: '—',
+      sector: '—',
+      habitacion: 'Lista de Espera',
+      cama: '—',
+      bedType: orig.bedTypeRequired || orig.bedType || '—',
+      patient: orig.name || orig.patient || unit?.patient?.nombre || 'Paciente',
+      rut: orig.rut || unit?.patient?.rut || '',
+      age: orig.age || '',
+      sex: orig.sexo || orig.sex || '',
+      prevision: orig.prevision || '',
+      diagnosis: orig.diagnosis || '',
+      requestedAt: orig.requestedAt || unit?.patient?.requestedAt || nowIso,
+      movimientosIntermedios: closedMovs,
+      notasIntermedias: notas,
+      originalWaitingRequest: { ...orig, movimientosIntermedios: closedMovs, notasIntermedias: notas },
+      dischargeAt: nowIso,
+      cleaningAt: nowIso,
+      destino: formData.destino || 'No definido',
+      establecimientoRed: formData.establecimientoRed || '',
+      otroEstablecimientoDetalle: formData.otroEstablecimientoDetalle || '',
+      redPrivadaDetalle: formData.redPrivadaDetalle || '',
+      observaciones: formData.observaciones || '',
+      isWaitingListDischarge: true
+    };
+
+    await addFirestoreDoc('discharges', dischargeRecord);
+
+    if (formData.destino === 'Hospitalización domiciliaria' && formData.hodomData) {
+      await addFirestoreDoc('hodomRequests', formData.hodomData);
+    }
+
+    if (orig.id) {
+      await deleteFirestoreDoc('waitingList', orig.id).catch(e => console.warn(e));
+    }
+
+    if (unit?.id) {
+      await handleReleaseIntermediateUnit(unit.id, {
+        destinoRetiro: `Egreso desde Lista de Espera (${formData.destino || 'Sin destino'})`,
+        observacionesSalida: formData.observaciones || '',
+        registradoPor: currentUser?.name || currentUser?.username || 'Usuario',
+        skipWaitingListClear: true
+      });
+    }
+
+    toast.success(`Egreso de lista de espera registrado para ${dischargeRecord.patient}. Cupo ${unit?.label || ''} liberado con trazabilidad completa.`);
+  }, [handleReleaseIntermediateUnit, currentUser]);
 
   // ── Migración preventiva automática desde appState/waitingList si correspondiera ─
   useEffect(() => {
@@ -255,14 +1190,34 @@ function App() {
   const rawProcedures = proceduresCol.data;
   const procedures = useMemo(() => {
     if (!Array.isArray(rawProcedures)) return [];
-    return [...rawProcedures].sort((a, b) => getProcedureTimestamp(b) - getProcedureTimestamp(a));
+    return rawProcedures.toSorted((a, b) => getProcedureTimestamp(b) - getProcedureTimestamp(a));
   }, [rawProcedures]);
 
   useEffect(() => {
     const t = THEMES.find(t => t.id === theme) || THEMES[0];
     document.body.className = t.cls;
-    localStorage.setItem('gestion-camas-theme', theme);
+    document.documentElement.dataset.theme = t.id;
+    document.documentElement.style.colorScheme = t.dark ? 'dark' : 'light';
+    try {
+      localStorage.removeItem('gestion-camas-theme');
+    } catch {
+      // Ignorar errores de almacenamiento local
+    }
   }, [theme]);
+
+  const handleSelectTheme = (nextThemeId) => {
+    const validTheme = nextThemeId === 'clinical-light' ? 'clinical-light' : DEFAULT_THEME_ID;
+    setTheme(validTheme);
+    setShowThemeSelector(false);
+    try {
+      const key = getUserThemeStorageKey(currentUser);
+      if (key) {
+        localStorage.setItem(key, validTheme);
+      }
+    } catch {
+      // Ignorar errores de almacenamiento local
+    }
+  };
 
   // Close theme selector on outside click
   useEffect(() => {
@@ -286,6 +1241,7 @@ function App() {
     const safeUser = { ...(user || {}) };
     delete safeUser.password;
     setCurrentUser(safeUser);
+    setTheme(getSavedThemeForUser(safeUser));
     localStorage.setItem('villarrica_session', JSON.stringify(safeUser));
     try {
       localStorage.setItem(ACTIVITY_STORAGE_KEY, String(Date.now()));
@@ -299,6 +1255,7 @@ function App() {
   const handleLogout = async () => {
     await logoutUser();
     setCurrentUser(null);
+    setTheme(DEFAULT_THEME_ID);
     localStorage.removeItem('villarrica_session');
     try {
       localStorage.removeItem(ACTIVITY_STORAGE_KEY);
@@ -313,6 +1270,7 @@ function App() {
   const handleInactivityTimeout = useCallback(async () => {
     await logoutUser();
     setCurrentUser(null);
+    setTheme(DEFAULT_THEME_ID);
     localStorage.removeItem('villarrica_session');
     try {
       localStorage.removeItem(ACTIVITY_STORAGE_KEY);
@@ -502,12 +1460,21 @@ function App() {
   };
 
   const handleEditPatient = (patient) => {
-    setEditingPatient(patient);
-    setViewingPatient(null);
-    setCurrentView('solicitud');
+    const p = getPermissions(currentUser);
+    if (p.edit_waiting_patient) {
+      setEditingPatient(patient);
+      setViewingPatient(null);
+      setCurrentView('solicitud');
+    } else if (p.open_waiting_detail) {
+      setViewingPatient(patient);
+      setEditingPatient(null);
+      setCurrentView('solicitud');
+    }
   };
 
   const handleViewPatient = (patient) => {
+    const p = getPermissions(currentUser);
+    if (!p.open_waiting_detail) return;
     setViewingPatient(patient);
     setEditingPatient(null);
     setCurrentView('solicitud');
@@ -565,6 +1532,7 @@ function App() {
 
   // Pending counts for nav badges
   const pendingHodomCount = hodomRequests.filter(r => r.estado === 'pendiente').length;
+  const postDischargeOccupiedCount = postDischargeUnits.filter(u => u.status === 'occupied' && u.patient).length;
   const pendingICCount = (() => {
     let count = 0;
     Object.keys(bedsData).forEach(floor => {
@@ -628,37 +1596,20 @@ function App() {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px' }}>
-        <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid rgba(255,255,255,0.1)', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+        <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid var(--border-subtle)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
         <p style={{ color: 'var(--text-secondary)' }}>Sincronizando datos en tiempo real...</p>
         <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
 
-  // ── ROLE PERMISSIONS ───────────────────────────────────────────────────────
-  const isSuperAdmin = currentUser.role === 'superadmin' || currentUser.role === 'administrador' || currentUser.role === 'admin';
-  const isGestor = currentUser.role === 'gestor_camas' || currentUser.role === 'gestora_servicio';
-  const isMedico = currentUser.role === 'medico_general';
-  const isAseo = currentUser.role === 'personal_aseo';
-  const isVisor = currentUser.role === 'visor';
-  const isHodom = currentUser.role === 'medico_hodom';
-  const isGestoraServicio = currentUser.role === 'gestora_servicio';
-
-  const canViewAll = isSuperAdmin || isVisor;
-
-  // Navbar permissions by role
-  const navPermissions = {
-    canDashboard: canViewAll || isMedico || isGestor || isAseo || isGestoraServicio,
-    canInsights: canViewAll || isGestor || isMedico || isGestoraServicio,
-    canDatabase: true, // Accesible y descargable para todos los perfiles clínicos e institucionales
-    canIC: canViewAll || isMedico || isGestor,
-    canAseo: canViewAll || isAseo || isGestor || isGestoraServicio,
-    canHodom: canViewAll || isHodom || isGestor,
-    canSolicitud: isSuperAdmin || isGestor || isHodom,
-    canUsuarios: isSuperAdmin,
-    canInfra: isSuperAdmin,
-    canBlockedReport: isSuperAdmin || isGestor || isVisor,
-  };
+  // ── ROLE PERMISSIONS (Centralizado desde src/utils/permissions.js) ────────
+  const perms = getPermissions(currentUser);
+  const navPermissions = buildNavPermissions(currentUser);
+  const canOpenSolicitudView =
+    navPermissions.canSolicitud ||
+    Boolean(viewingPatient && perms.open_waiting_detail) ||
+    Boolean(editingPatient && perms.edit_waiting_patient);
 
   return (
     <div className="app-container">
@@ -682,18 +1633,19 @@ function App() {
           currentView={currentView}
           onNavigate={setCurrentView}
           navPermissions={navPermissions}
-          badges={{ interconsultas: pendingICCount, hodom: pendingHodomCount, aseo: cleaningCount }}
+          badges={{ interconsultas: pendingICCount, hodom: pendingHodomCount, aseo: cleaningCount, postDischarge: postDischargeOccupiedCount }}
           onSolicitudNew={() => { setEditingPatient(null); setViewingPatient(null); setCurrentView('solicitud'); }}
         />
 
         {/* Global Search Bar (Only in Dashboard) */}
         {currentView === 'dashboard' && (
           <div className="search-container" style={{ margin: '0', flexShrink: 0, width: '250px' }}>
-            <Search size={16} color="var(--text-secondary)" />
+            <Search size={16} color="var(--text-secondary)" aria-hidden="true" />
             <input
               type="text"
               className="search-input"
               placeholder="Buscar paciente o cama..."
+              aria-label="Buscar paciente o cama"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -702,7 +1654,7 @@ function App() {
 
         <div className="user-profile">
           {/* User info */}
-          <div className="avatar">
+          <div className="avatar" aria-hidden="true">
             <User size={20} />
           </div>
           <div className="user-info" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -712,62 +1664,54 @@ function App() {
 
           <div style={{ display: 'flex', gap: '8px', marginLeft: '8px' }}>
             <button
+              type="button"
               className="glass-button"
               style={{ padding: '8px' }}
               onClick={() => setShowChangePassword(true)}
               title="Modificar Contraseña"
+              aria-label="Modificar contraseña"
             >
-              <KeyRound size={18} />
+              <KeyRound size={18} aria-hidden="true" />
             </button>
             <div ref={themeBtnRef} style={{ position: 'relative' }}>
               <button
+                type="button"
                 id="theme-selector-btn"
                 className="glass-button"
                 style={{ padding: '8px' }}
                 onClick={() => setShowThemeSelector(v => !v)}
                 title="Seleccionar tema"
+                aria-label="Seleccionar tema de la interfaz"
+                aria-expanded={showThemeSelector}
+                aria-haspopup="true"
               >
-                <Palette size={18} />
+                <Palette size={18} aria-hidden="true" />
               </button>
 
               {showThemeSelector && (
-                <div className="theme-selector-dropdown">
-                  <div className="theme-selector-title">🎨 Tema de la Interfaz</div>
-
-                  <div className="theme-selector-group-label">☀️ Claros</div>
-                  <div className="theme-selector-grid">
-                    {THEMES.filter(t => !t.dark).map(t => (
+                <div className="theme-selector-dropdown" role="menu" aria-label="Seleccionar tema oficial">
+                  <div className="theme-selector-title">Apariencia del Sistema</div>
+                  <div className="theme-selector-featured-grid">
+                    {THEMES.map(t => (
                       <button
                         key={t.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={theme === t.id}
                         id={`theme-btn-${t.id}`}
-                        className={`theme-swatch-btn ${theme === t.id ? 'active' : ''}`}
-                        onClick={() => { setTheme(t.id); setShowThemeSelector(false); }}
+                        className={`theme-swatch-btn theme-swatch-featured ${theme === t.id ? 'active' : ''}`}
+                        onClick={() => handleSelectTheme(t.id)}
                       >
-                        <div className="theme-swatch-colors">
-                          {t.dots.map((c, i) => (
-                            <span key={i} className="theme-swatch-dot" style={{ background: c }} />
-                          ))}
+                        <div className="theme-swatch-featured-top">
+                          <div className="theme-swatch-colors">
+                            {t.dots.map((c, i) => (
+                              <span key={i} className="theme-swatch-dot" style={{ background: c }} />
+                            ))}
+                          </div>
+                          <span className="theme-featured-tag">{theme === t.id ? 'Activo' : (t.dark ? 'Noche' : 'Día')}</span>
                         </div>
                         <span className="theme-swatch-name">{t.label}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="theme-selector-group-label">🌙 Oscuros</div>
-                  <div className="theme-selector-grid">
-                    {THEMES.filter(t => t.dark).map(t => (
-                      <button
-                        key={t.id}
-                        id={`theme-btn-${t.id}`}
-                        className={`theme-swatch-btn ${theme === t.id ? 'active' : ''}`}
-                        onClick={() => { setTheme(t.id); setShowThemeSelector(false); }}
-                      >
-                        <div className="theme-swatch-colors">
-                          {t.dots.map((c, i) => (
-                            <span key={i} className="theme-swatch-dot" style={{ background: c }} />
-                          ))}
-                        </div>
-                        <span className="theme-swatch-name">{t.label}</span>
+                        <span className="theme-swatch-desc">{t.desc}</span>
                       </button>
                     ))}
                   </div>
@@ -775,12 +1719,14 @@ function App() {
               )}
             </div>
             <button
+              type="button"
               className="glass-button"
               style={{ padding: '8px' }}
               onClick={handleLogout}
               title="Cerrar Sesión"
+              aria-label="Cerrar sesión"
             >
-              <LogOut size={18} />
+              <LogOut size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -825,16 +1771,26 @@ function App() {
           setBlockLog={() => {}}
           user={currentUser}
           onRequestWaitingIC={(patient) => setRequestingWaitingIC(patient)}
+          postDischargeUnits={postDischargeUnits}
+          onMoveWaitingIntermediate={handleMoveWaitingIntermediate}
+          onMoveInpatientIntermediate={handleMoveInpatientIntermediate}
+          onSyncIntermediateBedRef={handleSyncIntermediateBedRef}
+          onReleaseIntermediateUnit={handleReleaseIntermediateUnit}
+          onAddIntermediateNote={handleAddIntermediateNote}
+          onDeleteIntermediateNote={handleDeleteIntermediateNote}
+          pendingExternalAssignment={pendingExternalAssignment}
+          onClearExternalAssignment={() => setPendingExternalAssignment(null)}
         />
       )}
-      {currentView === 'solicitud' && (
+      {currentView === 'solicitud' && canOpenSolicitudView && (
         <SolicitudForm
           onSubmit={handleAddNewPatient}
-          editingPatient={editingPatient}
-          viewingPatient={viewingPatient}
+          editingPatient={perms.edit_waiting_patient ? editingPatient : null}
+          viewingPatient={perms.edit_waiting_patient ? viewingPatient : (viewingPatient || editingPatient)}
           currentUser={currentUser}
-          onRequestIC={() => setRequestingWaitingIC(editingPatient || viewingPatient)}
+          onRequestIC={perms.request_ic_waiting ? () => setRequestingWaitingIC(editingPatient || viewingPatient) : null}
           onUpdatePatient={async (updated) => {
+            if (!perms.edit_waiting_patient) return false;
             try {
               const res = await updateFirestoreDoc('waitingList', updated.id, updated);
               if (res) {
@@ -853,13 +1809,13 @@ function App() {
             setViewingPatient(null);
             setCurrentView('dashboard');
           }}
-          onSwitchToEdit={() => {
+          onSwitchToEdit={perms.edit_waiting_patient ? () => {
             setEditingPatient(viewingPatient);
             setViewingPatient(null);
-          }}
+          } : null}
         />
       )}
-      {requestingWaitingIC && (
+      {requestingWaitingIC && perms.request_ic_waiting && (
         <InterconsultaModal
           bed={{
             patient: requestingWaitingIC.name || requestingWaitingIC.nombre,
@@ -887,7 +1843,7 @@ function App() {
           onClose={() => setRequestingWaitingIC(null)}
         />
       )}
-      {currentView === 'hodom' && (
+      {currentView === 'hodom' && navPermissions.canHodom && (
         <HodomPanel
           hodomRequests={hodomRequests}
           onMarkDone={handleHodomMarkDone}
@@ -895,7 +1851,23 @@ function App() {
           userRole={currentUser.role}
         />
       )}
-      {currentView === 'interconsultas' && (
+      {currentView === 'post_discharge' && navPermissions.canPostDischarge && (
+        <PostDischargePanel
+          units={postDischargeUnits}
+          bedsData={bedsData}
+          waitingList={waitingList}
+          onAddNote={handleAddIntermediateNote}
+          onDeleteNote={handleDeleteIntermediateNote}
+          onMoveUnit={handleMovePostDischargeUnit}
+          onReturnToUrgencia={handleReleaseIntermediateUnit}
+          onReturnToBed={handleReleaseIntermediateUnit}
+          onRequestAssignDeisBed={handleRequestAssignDeisBedFromPanel}
+          onConfirmEgresoWaiting={handleConfirmEgresoWaitingFromPanel}
+          onConfirmAltaInpatient={handleConfirmAltaInpatientFromPanel}
+          user={currentUser}
+        />
+      )}
+      {currentView === 'interconsultas' && navPermissions.canIC && (
         <InterconsultasPanel
           bedsData={bedsData}
           waitingList={waitingList}
@@ -904,14 +1876,14 @@ function App() {
           userRole={currentUser.role}
         />
       )}
-      {currentView === 'aseo' && (
+      {currentView === 'aseo' && navPermissions.canAseo && (
         <AseoPanel
           bedsData={bedsData}
           onFinishCleaning={handleFinishCleaning}
           userRole={currentUser.role}
         />
       )}
-      {currentView === 'usuarios' && isSuperAdmin && (
+      {currentView === 'usuarios' && navPermissions.canUsuarios && (
         <UserManagement
           currentUser={currentUser}
           onCurrentUserUpdated={(updatedUser) => {
@@ -920,10 +1892,10 @@ function App() {
           }}
         />
       )}
-      {currentView === 'infraestructura' && isSuperAdmin && (
+      {currentView === 'infraestructura' && navPermissions.canInfra && (
         <InfrastructureManagement bedsData={bedsData} setBedsData={setBedsData} />
       )}
-      {currentView === 'insights' && (
+      {currentView === 'insights' && navPermissions.canInsights && (
         <InsightsDashboard
           bedsData={bedsData}
           waitingList={waitingList}
@@ -932,10 +1904,10 @@ function App() {
           dischargesLog={dischargesLog}
         />
       )}
-      {currentView === 'general_status' && (
+      {currentView === 'general_status' && navPermissions.canGeneralStatus && (
         <GeneralBedStatusPanel bedsData={bedsData} />
       )}
-      {currentView === 'database' && (
+      {currentView === 'database' && navPermissions.canDbTurnos && (
         <DatabasePanel
           bedsData={bedsData}
           procedures={procedures}
@@ -944,7 +1916,7 @@ function App() {
           userRole={currentUser?.role}
         />
       )}
-      {currentView === 'altas_database' && (
+      {currentView === 'altas_database' && navPermissions.canDbAltas && (
         <DischargesDatabasePanel
           discharges={dischargesLog}
           procedures={procedures}
@@ -957,17 +1929,17 @@ function App() {
           userRole={currentUser.role}
         />
       )}
-      {currentView === 'mqi_database' && (
+      {currentView === 'mqi_database' && navPermissions.canDbMqi && (
         <MqiDatabasePanel
           discharges={dischargesLog}
           bedsData={bedsData}
           userRole={currentUser.role}
         />
       )}
-      {currentView === 'traslados_database' && (
-        <TransfersDatabasePanel transferHistory={transferHistory || []} />
+      {currentView === 'traslados_database' && navPermissions.canDbTraslados && (
+        <TransfersDatabasePanel transferHistory={transferHistory || []} userRole={currentUser.role} />
       )}
-      {currentView === 'general_database' && (
+      {currentView === 'general_database' && navPermissions.canDbGeneral && (
         <GeneralDatabasePanel
           dischargesLog={dischargesLog || []}
           transferHistory={transferHistory || []}
@@ -976,7 +1948,7 @@ function App() {
           procedures={procedures || []}
         />
       )}
-      {currentView === 'blocked_beds' && (
+      {currentView === 'blocked_beds' && navPermissions.canBlockedReport && (
         <BlockedBedsReportPanel
           blockLog={blockLog || []}
           setBlockLog={(updater) => {
@@ -991,6 +1963,12 @@ function App() {
           }}
           userRole={currentUser.role}
         />
+      )}
+      {currentView === 'post_discharge_report' && navPermissions.canPostDischargeReport && (
+        <PostDischargeReportPanel postDischargeUnits={postDischargeUnits} userRole={currentUser.role} />
+      )}
+      {currentView === 'manual_flujo' && (
+        <ManualAndFlowPanel currentUser={currentUser} />
       )}
 
       {/* Modal de cambio de contraseña */}

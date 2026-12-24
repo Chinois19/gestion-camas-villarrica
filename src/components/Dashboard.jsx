@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Bed, User, LayoutDashboard, X, Pencil, LogOut, CheckCircle, Filter, RotateCcw, Lock, Unlock } from 'lucide-react';
+import { Bed, User, LayoutDashboard, X, Pencil, CheckCircle, Filter, RotateCcw, Lock, Unlock, ArrowRightLeft } from 'lucide-react';
 import { getBedTypeClass } from '../data/dummy';
 import WaitingList from './WaitingList';
 import AssignmentModal from './AssignmentModal';
@@ -13,6 +13,7 @@ import UnblockBedModal from './UnblockBedModal';
 import { ESPECIALIDADES } from '../data/formData';
 import { matchesSearch } from '../utils/search';
 import { formatAgeDetailed } from '../utils/age';
+import { getPermissions } from '../utils/permissions';
 import cie10Data from '../data/cie10.json';
 import { DndContext, useDroppable, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { addFirestoreDoc, deleteFirestoreDoc, updateFirestoreDoc } from '../hooks/useFirestoreCollection';
@@ -51,14 +52,25 @@ const getBedStayStatus = (bed) => {
 };
 
 function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge, onFinishCleaning, onUndoDischarge, onUndoAssignment, onMarkHodomDoneByBed, onEditGrd, onBlockBed, onUnblockBed, userRole, user }) {
-  const isVisor = userRole === 'visor';
-  const canManageBlocks = userRole === 'superadmin' || userRole === 'administrador' || userRole === 'gestor_camas' || userRole === 'gestora_servicio';
+  const perms = getPermissions(userRole || user);
+  const canAssignBed = perms.assign_bed_deis;
+  const canOpenCase = perms.open_case_modal;
+  const canEditCase = perms.edit_case_clinical;
+  const canSeeClinicalCard = perms.view_bed_clinical_card;
+  const canSeePrecautions = perms.view_bed_precautions;
+  const isMinimalView = perms.dataLevel === 'minimal';
+  const canManageBlocks = perms.block_unblock_bed;
+  const canOpenMovAlta = perms.discharge_inpatient || perms.move_inpatient_to_intermediate || perms.return_from_intermediate || perms.note_intermediate_log;
+  const canConfirmHodom = perms.confirm_hodom_ingreso;
+  const canRevokeAssignment = perms.revoke_assignment;
+  const canRevokeDischarge = perms.revoke_discharge;
+  const canFinishCleaning = perms.finish_cleaning;
   const isCompatible = checkCompatibility(bed, selectedPatient);
-  const isSelecting = !!selectedPatient;
+  const isSelecting = !!selectedPatient && canAssignBed;
   const { isOver, setNodeRef } = useDroppable({
     id: `bed-${room.roomId}-${bed.id}`,
     data: { roomId: room.roomId, bedId: bed.id },
-    disabled: isVisor
+    disabled: !canAssignBed
   });
 
   const canonicalBedTypes = ['UCI', 'UTI', 'Cuidados Medios', 'Cuidados Básicos', 'GINE/PUERPERIO', 'Neonatología', 'Infantil'];
@@ -98,7 +110,7 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
   }
 
   const handleCardClick = () => {
-    if (isSelecting && isCompatible && bed.status === 'available' && !isVisor) {
+    if (isSelecting && isCompatible && bed.status === 'available' && canAssignBed) {
       if (onAssignPatient) {
         onAssignPatient(room.roomId, bed.id, selectedPatient);
       }
@@ -106,12 +118,10 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
   };
 
   const cardStyle = bed.status === 'blocked' ? {
-    background: 'linear-gradient(135deg, rgba(0,0,0,0.8), rgba(15,15,15,0.9))',
-    borderColor: 'rgba(239, 68, 68, 0.1)',
-    opacity: 0.75,
-    boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)',
-    filter: 'grayscale(0.4)'
-  } : (isSelecting && isCompatible && !isVisor ? { cursor: 'pointer' } : {});
+    background: 'var(--surface-inset)',
+    borderColor: 'var(--tone-danger-border)',
+    opacity: 0.9
+  } : (isSelecting && isCompatible && canAssignBed ? { cursor: 'pointer' } : {});
 
   return (
     <div
@@ -130,24 +140,24 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
         </div>
         <div style={{ display: 'flex', gap: '4px', alignItems: 'center', flexWrap: 'wrap' }}>
           {bed.status === 'pending_hodom' && (
-            <span className="status-pill" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.4)', fontSize: '0.58rem', padding: '2px 5px', borderRadius: '4px', fontWeight: 700 }}>Pend. HODOM</span>
+            <span className="status-pill" style={{ background: 'var(--tone-success-bg)', color: 'var(--tone-success-text)', border: '1px solid var(--tone-success-border)', fontSize: '0.58rem', padding: '2px 5px', borderRadius: '4px', fontWeight: 700 }}>Pend. HODOM</span>
           )}
-          {bed.interconsultas && bed.interconsultas.filter(ic => ic.estado === 'pendiente').map((ic, i) => (
-            <span key={`ic-${i}`} className="status-pill" style={{ background: 'rgba(234,179,8,0.15)', color: '#eab308', border: '1px solid rgba(234,179,8,0.4)', fontSize: '0.58rem', padding: '2px 5px', borderRadius: '4px', fontWeight: 700 }}>IC pendiente {ic.especialidadDestino}</span>
+          {canSeeClinicalCard && bed.interconsultas && bed.interconsultas.filter(ic => ic.estado === 'pendiente').map((ic, i) => (
+            <span key={`ic-${i}`} className="status-pill" style={{ background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)', fontSize: '0.58rem', padding: '2px 5px', borderRadius: '4px', fontWeight: 700 }}>IC pendiente {ic.especialidadDestino}</span>
           ))}
           <div className={`bed-type-badge ${styleTarget.toLowerCase().includes('uci') ? 'b-uci' : ''}`}>{styleTarget}</div>
         </div>
       </div>
 
       {bed.status === 'blocked' ? (
-        <div className="patient-info" style={{ opacity: 0.9 }}>
-          <div className="avatar" style={{ width: '36px', height: '36px', minWidth: '36px', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
+        <div className="patient-info">
+          <div className="avatar" style={{ width: '36px', height: '36px', minWidth: '36px', background: 'var(--tone-danger-bg)', color: 'var(--tone-danger-text)', borderColor: 'var(--tone-danger-border)' }}>
             <Lock size={18} />
           </div>
           <div className="patient-details" style={{ width: '100%' }}>
-            <span className="patient-name" style={{ color: '#ef4444' }}>Cama Bloqueada</span>
+            <span className="patient-name" style={{ color: 'var(--tone-danger-text)' }}>Cama Bloqueada</span>
             <span className="patient-meta" style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
-              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: '#ef4444' }}></span>
+              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: 'var(--tone-danger-text)' }}></span>
               Motivo: {bed.blockedReason || 'Inhabilitada'}
             </span>
             {bed.blockedAt && (
@@ -156,15 +166,37 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
               </div>
             )}
             {canManageBlocks && (
-              <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '8px', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: '#22c55e', borderColor: '#22c55e' }} onClick={(e) => { e.stopPropagation(); onUnblockBed(room.roomId, bed.id); }}>
+              <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '8px', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: 'var(--tone-success-text)', borderColor: 'var(--tone-success-border)', background: 'var(--tone-success-bg)' }} onClick={(e) => { e.stopPropagation(); onUnblockBed(room.roomId, bed.id); }}>
                 <Unlock size={12} /> Desbloquear cama
               </button>
             )}
           </div>
         </div>
       ) : (bed.patient || bed.status === 'pending_hodom') ? (
-        <div className="patient-info" onDoubleClick={() => !isVisor && onEditGrd(room.roomId, bed)}>
+        <div className="patient-info" onDoubleClick={() => canOpenCase && onEditGrd(room.roomId, bed)}>
           <div className="patient-details" style={{ width: '100%' }}>
+            {(canSeeClinicalCard || perms.view_saip_pabellon_panel) && bed.ubicacionIntermedia && (
+              <div
+                style={{
+                  marginBottom: '6px',
+                  padding: '4px 8px',
+                  borderRadius: '7px',
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: bed.ubicacionIntermedia.sector === 'SAIP' ? 'var(--tone-violet-bg)' : 'var(--tone-warning-bg)',
+                  color: bed.ubicacionIntermedia.sector === 'SAIP' ? 'var(--tone-violet-text)' : 'var(--tone-warning-text)',
+                  border: `1px solid ${bed.ubicacionIntermedia.sector === 'SAIP' ? 'var(--tone-violet-border)' : 'var(--tone-warning-border)'}`,
+                  width: 'fit-content',
+                  maxWidth: '100%'
+                }}
+              >
+                <span>{bed.ubicacionIntermedia.sector === 'SAIP' ? '🩺' : '🏥'}</span>
+                <span>En {bed.ubicacionIntermedia.unitLabel} · Conserva cama</span>
+              </div>
+            )}
             {(() => {
               const birthDate = bed.fechaNacimiento || bed.originalWaitingRequest?.fechaNacimiento;
               const fallbackAge = bed.age || bed.edad || bed.originalWaitingRequest?.age || bed.originalWaitingRequest?.edad;
@@ -179,50 +211,60 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                     <User size={14} />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <span className="patient-name has-tooltip" style={{ display: 'block', wordBreak: 'break-word', textTransform: 'uppercase' }}>
+                    <span className={`patient-name ${canSeeClinicalCard ? 'has-tooltip' : ''}`} style={{ display: 'block', wordBreak: 'break-word', textTransform: 'uppercase' }}>
                       {bed.patient ? String(bed.patient).toUpperCase() : ''}
-                      <div className="custom-tooltip">
-                        <strong>Detalles de Hospitalización</strong><br />
-                        <div style={{ marginTop: '4px' }}>
-                          {nombreSocialDisplay && <><strong>Nombre Social:</strong> {nombreSocialDisplay}<br /></>}
-                          {rutDisplay && <><strong>RUT:</strong> {rutDisplay}<br /></>}
-                          {ageFormatted !== '—' && <><strong>Edad:</strong> {ageFormatted}<br /></>}
-                          {sexDisplay && <><strong>Sexo:</strong> {sexDisplay}<br /></>}
-                          <strong>Diagnóstico:</strong> {bed.diagnosis || 'No especificado'}<br />
-                          <strong>Ingreso:</strong> {bed.info || 'No especificado'}<br />
-                          <strong>GRD:</strong> {bed.grdName || 'No asignado'}
+                      {canSeeClinicalCard && (
+                        <div className="custom-tooltip">
+                          <strong>Detalles de Hospitalización</strong><br />
+                          <div style={{ marginTop: '4px' }}>
+                            {nombreSocialDisplay && <><strong>Nombre Social:</strong> {nombreSocialDisplay}<br /></>}
+                            {rutDisplay && <><strong>RUT:</strong> {rutDisplay}<br /></>}
+                            {ageFormatted !== '—' && <><strong>Edad:</strong> {ageFormatted}<br /></>}
+                            {sexDisplay && <><strong>Sexo:</strong> {sexDisplay}<br /></>}
+                            <strong>Diagnóstico:</strong> {bed.diagnosis || 'No especificado'}<br />
+                            <strong>Ingreso:</strong> {bed.info || 'No especificado'}<br />
+                            <strong>GRD:</strong> {bed.grdName || 'No asignado'}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </span>
-                    {nombreSocialDisplay && (
-                      <div style={{ fontSize: '0.72rem', color: 'var(--accent-color, #00d4ff)', fontWeight: 600, marginTop: '1px', marginBottom: '2px', lineHeight: 1.2 }}>
-                        <span style={{ opacity: 0.75, fontSize: '0.65rem', textTransform: 'uppercase' }}>N. Social: </span>{nombreSocialDisplay}
+                    {!isMinimalView && nombreSocialDisplay && (
+                      <div style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600, marginTop: '1px', marginBottom: '2px', lineHeight: 1.2 }}>
+                        <span style={{ opacity: 0.78, fontSize: '0.65rem', textTransform: 'uppercase' }}>N. Social: </span>{nombreSocialDisplay}
                       </div>
                     )}
-                    {(ageFormatted !== '—' || sexDisplay || rutDisplay) && (
-                      <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', marginTop: '1px', lineHeight: 1.2 }}>
-                        {ageFormatted !== '—' && (
-                          <span style={{ color: 'var(--accent-color, #00d4ff)', fontWeight: 600 }}>
-                            {ageFormatted}
-                          </span>
-                        )}
-                        {sexDisplay && (
-                          <span>
-                            {ageFormatted !== '—' ? '• ' : ''}{sexDisplay}
-                          </span>
-                        )}
-                        {rutDisplay && (
-                          <span style={{ opacity: 0.85 }}>
-                            {(ageFormatted !== '—' || sexDisplay) ? '• ' : ''}{rutDisplay}
-                          </span>
-                        )}
-                      </div>
+                    {isMinimalView ? (
+                      rutDisplay && (
+                        <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '1px', lineHeight: 1.2 }}>
+                          RUT: {rutDisplay}
+                        </div>
+                      )
+                    ) : (
+                      (ageFormatted !== '—' || sexDisplay || rutDisplay) && (
+                        <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', marginTop: '1px', lineHeight: 1.2 }}>
+                          {ageFormatted !== '—' && (
+                            <span style={{ color: 'var(--accent)', fontWeight: 600 }}>
+                              {ageFormatted}
+                            </span>
+                          )}
+                          {sexDisplay && (
+                            <span>
+                              {ageFormatted !== '—' ? '• ' : ''}{sexDisplay}
+                            </span>
+                          )}
+                          {rutDisplay && (
+                            <span style={{ opacity: 0.85 }}>
+                              {(ageFormatted !== '—' || sexDisplay) ? '• ' : ''}{rutDisplay}
+                            </span>
+                          )}
+                        </div>
+                      )
                     )}
                   </div>
                 </div>
               );
             })()}
-            {(() => {
+            {canSeeClinicalCard && (() => {
               const primaryText = bed.dxPrincipal || (Array.isArray(bed.diagnosis) ? bed.diagnosis[0] : bed.diagnosis);
               
               // Recopilar códigos CIE-10 vigentes (priorizar los del array diagnosis actual o los campos dxCie10/secondaryCodes)
@@ -256,14 +298,14 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                     </div>
                   )}
                   {cleanCie10List.length > 0 && (
-                    <div style={{ fontSize: '0.65rem', color: '#f59e0b', marginTop: '2px', marginBottom: '2px', fontWeight: 600, lineHeight: 1.3 }}>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--tone-warning-text)', marginTop: '2px', marginBottom: '2px', fontWeight: 600, lineHeight: 1.3 }}>
                       {cleanCie10List.join(' • ')}
                     </div>
                   )}
                 </>
               );
             })()}
-            {(() => {
+            {canSeePrecautions && (() => {
               const aislamientos = Array.isArray(bed.aislamiento)
                 ? bed.aislamiento.filter(a => a && a !== 'Sin Precauciones' && a !== 'Requiere Aislamiento')
                 : (bed.aislamiento && bed.aislamiento !== 'Sin Precauciones' && bed.aislamiento !== 'Requiere Aislamiento' ? [bed.aislamiento] : []);
@@ -277,18 +319,18 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                     const isProtector = a === 'Aislamiento protector';
                     let bg, color, borderColor;
                     if (isContact || isGotitas || isAereo) {
-                      bg = 'rgba(245,158,11,0.18)'; color = '#f59e0b'; borderColor = 'rgba(245,158,11,0.5)';
+                      bg = 'var(--tone-warning-bg)'; color = 'var(--tone-warning-text)'; borderColor = 'var(--tone-warning-border)';
                     } else if (isProtector) {
-                      bg = 'rgba(239,68,68,0.18)'; color = '#ef4444'; borderColor = 'rgba(239,68,68,0.5)';
+                      bg = 'var(--tone-danger-bg)'; color = 'var(--tone-danger-text)'; borderColor = 'var(--tone-danger-border)';
                     } else {
-                      bg = 'rgba(100,116,139,0.18)'; color = '#94a3b8'; borderColor = 'rgba(100,116,139,0.4)';
+                      bg = 'var(--tone-neutral-bg)'; color = 'var(--tone-neutral-text)'; borderColor = 'var(--tone-neutral-border)';
                     }
                     return (
                       <span key={idx} style={{
                         background: bg, border: `1px solid ${borderColor}`, borderRadius: '4px',
                         padding: '1px 5px', display: 'inline-flex', alignItems: 'center', gap: '3px'
                       }}>
-                        <span style={{ fontSize: '0.7rem', ...(isProtector ? { filter: 'grayscale(1) sepia(1) saturate(20) hue-rotate(330deg)' } : {}) }}>
+                        <span style={{ fontSize: '0.7rem' }}>
                           {(isContact || isGotitas || isAereo) ? '⚠️' : isProtector ? '🛡️' : 'ℹ️'}
                         </span>
                         <span style={{ fontSize: '0.6rem', color, fontWeight: 800, textTransform: 'uppercase' }}>{a}</span>
@@ -298,20 +340,22 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                 </div>
               );
             })()}
-            <div className="patient-meta" style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: isVisor ? 'default' : 'pointer' }} onClick={() => !isVisor && onEditGrd(room.roomId, bed)}>
-              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: bed.status === 'pending_hodom' ? '#22c55e' : 'var(--status-occupied)' }}></span>
-              {bed.grdName ? `GRD: ${bed.grdName}` : (bed.status === 'pending_hodom' ? 'Pendiente HODOM' : 'Ocupada')}
-              {!isVisor && <Pencil size={12} style={{ marginLeft: '4px', opacity: 0.6 }} />}
+            <div className="patient-meta" style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: canOpenCase ? 'pointer' : 'default' }} onClick={() => canOpenCase && onEditGrd(room.roomId, bed)}>
+              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: bed.status === 'pending_hodom' ? 'var(--status-available)' : 'var(--status-occupied)' }}></span>
+              {canSeeClinicalCard
+                ? (bed.grdName ? `GRD: ${bed.grdName}` : (bed.status === 'pending_hodom' ? 'Pendiente HODOM' : 'Ocupada'))
+                : (bed.status === 'pending_hodom' ? 'Pendiente HODOM' : 'Hospitalizado')}
+              {canEditCase && <Pencil size={12} style={{ marginLeft: '4px', opacity: 0.6 }} />}
             </div>
-            {bed.especialidadTratante && (
-              <div style={{ fontSize: '0.65rem', color: '#00d4ff', marginTop: '4px', fontWeight: 600 }}>
+            {canSeeClinicalCard && bed.especialidadTratante && (
+              <div style={{ fontSize: '0.65rem', color: 'var(--tone-info-text)', marginTop: '4px', fontWeight: 600 }}>
                 Tratante: {Array.isArray(bed.especialidadTratante) ? bed.especialidadTratante.join(' • ') : String(bed.especialidadTratante)}
               </div>
             )}
-            <div style={{ fontSize: '0.7rem', color: '#06b6d4', marginTop: '4px', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--accent)', marginTop: '4px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
               Días de Estada: {daysOfStay}
             </div>
-            <div style={{ fontSize: '0.7rem', color: '#a78bfa', marginTop: '2px', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.7rem', color: 'var(--tone-violet-text)', marginTop: '2px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
               📅 Ingreso:{' '}
               {bed.assignedAt
                 ? (() => {
@@ -322,10 +366,10 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                   })()
                 : '—'}
             </div>
-            {bed.projectedDays > 0 && (
+            {canSeeClinicalCard && bed.projectedDays > 0 && (
               <div className="los-progress-bar">
-                <div className="progress-fill" style={{ width: `${progress}%`, background: isExceeded ? '#ef4444' : progress > 80 ? '#f59e0b' : 'var(--accent-color)', boxShadow: isExceeded ? '0 0 8px #ef4444' : 'none' }}></div>
-                <span className="progress-text" style={{ color: isExceeded ? '#ef4444' : 'var(--text-secondary)', fontWeight: isExceeded ? 'bold' : 'normal' }}>
+                <div className="progress-fill" style={{ width: `${progress}%`, background: isExceeded ? 'var(--tone-danger-text)' : progress > 80 ? 'var(--tone-warning-text)' : 'var(--accent)' }}></div>
+                <span className="progress-text" style={{ color: isExceeded ? 'var(--tone-danger-text)' : 'var(--text-secondary)', fontWeight: isExceeded ? 'bold' : 'normal' }}>
                   {isExceeded
                     ? (exceededDays > 0 ? `¡El paciente ha excedido en ${exceededDays} días su estadía proyectada!` : `¡Alerta: 0 días restantes proyectados!`)
                     : `Quedan ${remainingDays} días de ${bed.projectedDays} proyectados`}
@@ -333,7 +377,7 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
               </div>
             )}
             {bed.status === 'pending_hodom' ? (
-              !isVisor && (
+              canConfirmHodom && (
                 <button
                   className="glass-button primary"
                   style={{
@@ -348,9 +392,9 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                     textAlign: 'center',
                     lineHeight: '1.2',
                     whiteSpace: 'normal',
-                    background: 'linear-gradient(135deg,#22c55e,#16a34a)',
-                    borderColor: '#22c55e',
-                    color: '#fff'
+                    background: '#059669',
+                    borderColor: '#047857',
+                    color: '#ffffff'
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -362,13 +406,15 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
                 </button>
               )
             ) : (
-              !isVisor && (
+              (canOpenMovAlta || canRevokeAssignment) && (
                 <>
-                  <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '8px', width: '100%', display: 'flex', justifyContent: 'center' }} onClick={(e) => { e.stopPropagation(); onDischarge(room.roomId, bed.id); }}>
-                    <LogOut size={12} /> Dar Alta
-                  </button>
-                  {(user?.role === 'superadmin' || user?.role === 'gestor_camas' || user?.role === 'gestora_servicio' || user?.role === 'administrador') && (
-                    <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '4px', width: '100%', display: 'flex', justifyContent: 'center', borderColor: 'rgba(245,158,11,0.4)', color: '#f59e0b' }} onClick={(e) => { e.stopPropagation(); onUndoAssignment(room.roomId, bed.id); }}>
+                  {canOpenMovAlta && (
+                    <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '8px', width: '100%', display: 'flex', justifyContent: 'center' }} onClick={(e) => { e.stopPropagation(); onDischarge(room.roomId, bed.id); }}>
+                      <ArrowRightLeft size={12} /> Mov. / Alta
+                    </button>
+                  )}
+                  {canRevokeAssignment && (
+                    <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '4px', width: '100%', display: 'flex', justifyContent: 'center', borderColor: 'var(--tone-warning-border)', color: 'var(--tone-warning-text)' }} onClick={(e) => { e.stopPropagation(); onUndoAssignment(room.roomId, bed.id); }}>
                       <RotateCcw size={12} /> Revocar Acueste
                     </button>
                   )}
@@ -376,17 +422,17 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
               )
             )}
 
-            {bed.status === 'pending_hodom' && (user?.role === 'superadmin' || user?.role === 'gestor_camas' || user?.role === 'gestora_servicio' || user?.role === 'administrador') && bed.previousPatient && (
-              <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '4px', width: '100%', display: 'flex', justifyContent: 'center', borderColor: 'rgba(239,68,68,0.4)', color: '#ef4444' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
+            {bed.status === 'pending_hodom' && canRevokeDischarge && bed.previousPatient && (
+              <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', marginTop: '4px', width: '100%', display: 'flex', justifyContent: 'center', borderColor: 'var(--tone-danger-border)', color: 'var(--tone-danger-text)' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
                 <RotateCcw size={12} /> Revertir Alta (Recuperar)
               </button>
             )}
           </div>
         </div>
       ) : (
-        <div className="patient-info" style={{ opacity: isOver && isCompatible ? 1 : 0.6 }}>
-          <div className="avatar" style={{ width: '36px', height: '36px', minWidth: '36px', background: isOver && isCompatible ? 'rgba(0, 240, 255, 0.2)' : 'transparent' }}>
-            {isOver && isCompatible ? <User size={18} color="var(--accent-color)" /> : <Bed size={18} />}
+        <div className="patient-info" style={{ opacity: isOver && isCompatible ? 1 : 0.72 }}>
+          <div className="avatar" style={{ width: '36px', height: '36px', minWidth: '36px', background: isOver && isCompatible ? 'var(--tone-info-bg)' : 'var(--surface-inset)' }}>
+            {isOver && isCompatible ? <User size={18} color="var(--accent)" /> : <Bed size={18} />}
           </div>
           <div className="patient-details" style={{ width: '100%' }}>
             <span className="patient-name">{isOver && isCompatible ? 'Soltar para asignar' : isSelecting && isCompatible ? 'Cama compatible' : 'Sin paciente'}</span>
@@ -399,28 +445,30 @@ function DroppableBed({ bed, room, selectedPatient, onAssignPatient, onDischarge
       )}
 
       {/* Botones de acción para camas sin paciente, ubicados al fondo de la tarjeta */}
-      {bed.status === 'cleaning' && !bed.patient && (
+      {bed.status === 'cleaning' && !bed.patient && (canFinishCleaning || (canRevokeDischarge && bed.previousPatient)) && (
         <div style={{ padding: '0 12px 12px 12px', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: 'var(--status-available)', borderColor: 'var(--status-available)' }} onClick={(e) => { e.stopPropagation(); onFinishCleaning(room.roomId, bed.id); }}>
-            <CheckCircle size={12} /> Finalizar Aseo
-          </button>
-          {(user?.role === 'superadmin' || user?.role === 'gestor_camas' || user?.role === 'gestora_servicio' || user?.role === 'administrador') && bed.previousPatient && (
-            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', borderColor: 'rgba(239,68,68,0.4)', color: '#ef4444' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
+          {canFinishCleaning && (
+            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: 'var(--tone-success-text)', borderColor: 'var(--tone-success-border)' }} onClick={(e) => { e.stopPropagation(); onFinishCleaning(room.roomId, bed.id); }}>
+              <CheckCircle size={12} /> Finalizar Aseo
+            </button>
+          )}
+          {canRevokeDischarge && bed.previousPatient && (
+            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', borderColor: 'var(--tone-danger-border)', color: 'var(--tone-danger-text)' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
               <RotateCcw size={12} /> Revocar Alta
             </button>
           )}
         </div>
       )}
 
-      {bed.status === 'available' && !bed.patient && (
+      {bed.status === 'available' && !bed.patient && (canManageBlocks || (canRevokeDischarge && bed.previousPatient)) && (
         <div style={{ padding: '0 12px 12px 12px', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {canManageBlocks && (
-            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: '#ef4444', borderColor: 'rgba(239,68,68,0.4)' }} onClick={(e) => { e.stopPropagation(); onBlockBed(room.roomId, bed.id); }}>
+            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', color: 'var(--tone-danger-text)', borderColor: 'var(--tone-danger-border)' }} onClick={(e) => { e.stopPropagation(); onBlockBed(room.roomId, bed.id); }}>
               <Lock size={12} /> Bloqueo de cama
             </button>
           )}
-          {(user?.role === 'superadmin' || user?.role === 'gestor_camas' || user?.role === 'gestora_servicio' || user?.role === 'administrador') && bed.previousPatient && (
-            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', borderColor: 'rgba(239,68,68,0.4)', color: '#ef4444' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
+          {canRevokeDischarge && bed.previousPatient && (
+            <button className="glass-button secondary" style={{ padding: '4px 8px', fontSize: '0.7rem', width: '100%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center', borderColor: 'var(--tone-danger-border)', color: 'var(--tone-danger-text)' }} onClick={(e) => { e.stopPropagation(); onUndoDischarge(room.roomId, bed.id); }}>
               <RotateCcw size={12} /> Revocar Alta
             </button>
           )}
@@ -455,15 +503,34 @@ export default function Dashboard({
   onAddDischarge,
   onAddBlockLog,
   onUpdateBlockLog,
-  onRequestWaitingIC 
+  onRequestWaitingIC,
+  postDischargeUnits = [],
+  onMoveWaitingIntermediate,
+  onMoveInpatientIntermediate,
+  onSyncIntermediateBedRef,
+  onReleaseIntermediateUnit,
+  onAddIntermediateNote,
+  onDeleteIntermediateNote,
+  pendingExternalAssignment,
+  onClearExternalAssignment
 }) {
   const userRole = user?.role || 'visor';
-  const isVisor = userRole === 'visor';
-  const isGestoraServicio = userRole === 'gestora_servicio';
+  const perms = getPermissions(user);
+  const canViewWaitingList = perms.view_waiting_list;
+  const canSeeClinicalCard = perms.view_bed_clinical_card;
+  const canAssignBed = perms.assign_bed_deis;
 
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [pendingAssignment, setPendingAssignment] = useState(null); // { patient, bedId, roomId, serviceMismatch, bedType }
   const [editingGrdBed, setEditingGrdBed] = useState(null); // { roomId, bed }
+
+  // Abrir AssignmentModal cuando se solicita un Acueste en Cama DEIS desde el tablero SAIP / Pabellón-Recuperación
+  useEffect(() => {
+    if (pendingExternalAssignment && pendingExternalAssignment.patient && pendingExternalAssignment.roomId && pendingExternalAssignment.bedId) {
+      setPendingAssignment(pendingExternalAssignment);
+      if (onClearExternalAssignment) onClearExternalAssignment();
+    }
+  }, [pendingExternalAssignment, onClearExternalAssignment]);
 
   // Procedimientos bajo demanda por paciente/cama activa (Optimización de lecturas Firestore)
   const [activeBedProcedures, setActiveBedProcedures] = useState([]);
@@ -545,6 +612,7 @@ export default function Dashboard({
   );
 
   const handleDragEnd = (event) => {
+    if (!canAssignBed) return;
     const { active, over } = event;
     if (over && active.data.current && over.data.current) {
       const patient = active.data.current.patient;
@@ -606,7 +674,7 @@ export default function Dashboard({
   };
 
   const handleAssignPatientClick = (roomId, bedId, patient) => {
-    if (isVisor) return;
+    if (!canAssignBed) return;
 
     // Encontrar la cama para checkear servicio y estado
     let targetBed = null;
@@ -726,14 +794,34 @@ export default function Dashboard({
 
                   // ── Historial continuo: conservar evoluciones de solicitud y agregar hito de acueste ──
                   const priorEvolutions = Array.isArray(patientData.evolutions) ? [...patientData.evolutions] : [];
+                  const fromIntermediate = patientData.ubicacionIntermedia?.unitLabel
+                    ? ` · Proveniente de espera intermedia: ${patientData.ubicacionIntermedia.unitLabel}`
+                    : '';
                   const acuesteEvolution = {
                     id: Date.now().toString(),
                     timestamp: new Date().toLocaleString('es-CL'),
                     user: user?.name || 'Gestor de Camas',
                     role: user?.roleName || user?.role || 'Gestor de Camas',
-                    note: `🛏️ Paciente acostado en Sala ${room.roomId} — Cama ${bed.id} (Servicio Solicitante: ${patientData.servicioSol || patientData.origin || 'Urgencia'})`
+                    note: `🛏️ Paciente acostado en Sala ${room.roomId} — Cama ${bed.id} (Servicio Solicitante: ${patientData.servicioSol || patientData.origin || 'Urgencia'}${fromIntermediate})`
                   };
                   const continuousEvolutions = [acuesteEvolution, ...priorEvolutions];
+
+                  // Cerrar el último movimiento intermedio en la trazabilidad del paciente (si venía desde SAIP / Pabellón)
+                  const nowIso = new Date().toISOString();
+                  const exitReasonAcueste = `Acueste en Cama DEIS (Hab ${room.roomId} — Cama ${bed.id})`;
+                  let closedMovimientosIntermedios = Array.isArray(patientData.movimientosIntermedios)
+                    ? patientData.movimientosIntermedios.map(m =>
+                        !m.exitedAt ? { ...m, exitedAt: nowIso, exitReason: exitReasonAcueste } : m
+                      )
+                    : [];
+                  if (closedMovimientosIntermedios.length === 0 && patientData.ubicacionIntermedia?.unitId) {
+                    closedMovimientosIntermedios = [{
+                      id: `mov_${Date.now()}`,
+                      ...patientData.ubicacionIntermedia,
+                      exitedAt: nowIso,
+                      exitReason: exitReasonAcueste
+                    }];
+                  }
 
                   return {
                     ...physicalBedProps,
@@ -775,7 +863,14 @@ export default function Dashboard({
                     projectedReleaseDate: assignmentData.projectedReleaseDate || null,
                     waitMinutes: assignmentData.waitMinutes || null,
                     info: `Ingreso desde ${assignmentData.origin || patientData.origin || 'Urgencia'}`,
-                    originalWaitingRequest: patientData,
+                    movimientosIntermedios: closedMovimientosIntermedios,
+                    notasIntermedias: Array.isArray(patientData.notasIntermedias) ? patientData.notasIntermedias : [],
+                    originalWaitingRequest: {
+                      ...patientData,
+                      ubicacionIntermedia: null,
+                      movimientosIntermedios: closedMovimientosIntermedios,
+                      notasIntermedias: Array.isArray(patientData.notasIntermedias) ? patientData.notasIntermedias : []
+                    },
                     // ── Pizarra limpia: cero datos residuales de pacientes anteriores ──
                     novedades: [],
                     interconsultas: Array.isArray(patientData.interconsultas) ? patientData.interconsultas : [],
@@ -798,6 +893,16 @@ export default function Dashboard({
     // Primero escribir bedsData; solo si tiene éxito, remover de waitingList
     const success = await setBedsData(bedsUpdater);
     if (success !== false) {
+      // Si el paciente estaba en espera física en SAIP o Pabellón/Recuperación, liberar ese cupo automáticamente
+      if (patientData.ubicacionIntermedia?.unitId && onReleaseIntermediateUnit) {
+        onReleaseIntermediateUnit(patientData.ubicacionIntermedia.unitId, {
+          destinoRetiro: `Acueste en Cama DEIS (Hab ${roomId} — Cama ${bedId})`,
+          observacionesSalida: 'Cupo intermedio liberado automáticamente al asignar cama DEIS.',
+          registradoPor: user?.name || user?.username || 'Gestor de Camas',
+          skipWaitingListClear: true
+        }).catch(err => console.warn('[Dashboard] Aviso al liberar cupo intermedio tras acueste:', err));
+      }
+
       // Remover atómicamente de la colección waitingList
       deleteFirestoreDoc('waitingList', patientId).catch(e => console.warn(e));
       if (setWaitingList) setWaitingList(prev => prev.filter(p => p.id !== patientId));
@@ -1112,7 +1217,22 @@ export default function Dashboard({
       deleteFirestoreDoc('waitingList', bedId).catch(e => console.warn(e));
       if (setWaitingList) setWaitingList(prev => prev.filter(p => p.id !== bedId));
 
-      toast.success(`Alta de lista de espera registrada para ${bed.patient}`);
+      // Si es HODOM desde Lista de Espera, enviar también la solicitud HODOM
+      if (formData.destino === 'Hospitalización domiciliaria' && onHodomSubmit && formData.hodomData) {
+        onHodomSubmit(formData.hodomData);
+      }
+
+      // 4. Si el paciente estaba en espera intermedia en SAIP / Pabellón-Recuperación, liberar el cupo automáticamente
+      if (orig.ubicacionIntermedia?.unitId && onReleaseIntermediateUnit) {
+        onReleaseIntermediateUnit(orig.ubicacionIntermedia.unitId, {
+          destinoRetiro: `Egreso desde Lista de Espera (${formData.destino || 'Sin destino'})`,
+          observacionesSalida: formData.observaciones || 'Liberado automáticamente al egresar de Lista de Espera.',
+          registradoPor: user?.name || user?.username || 'Usuario',
+          skipWaitingListClear: true
+        }).catch(err => console.warn('[Dashboard] Aviso al liberar cupo intermedio tras egreso:', err));
+      }
+
+      toast.success(`Egreso de lista de espera registrado para ${bed.patient}`);
       setDischargingPatient(null);
       return;
     }
@@ -1129,6 +1249,14 @@ export default function Dashboard({
     }
 
     // ── Snapshot limpio del alta ──
+    const effectiveDischargeIso = formData.fechaAlta || new Date().toISOString();
+    const closedMovimientosIntermedios = Array.isArray(bed.movimientosIntermedios)
+      ? bed.movimientosIntermedios.map(m =>
+          !m.exitedAt
+            ? { ...m, exitedAt: effectiveDischargeIso, exitReason: `Alta Médica (${formData.destino || 'Sin destino'})` }
+            : m
+        )
+      : [];
     // eslint-disable-next-line no-unused-vars
     const { dischargeHistory: _dh, previousPatient: _pp, lastDischarge: _ld, ...bedDataOnly } = bed;
     const cleanDischargeRecord = {
@@ -1143,13 +1271,16 @@ export default function Dashboard({
       habitacion: roomId,
       cama: bedId,
       bedType: bed.tag || bed.type || '',
+      ubicacionIntermedia: null,
+      movimientosIntermedios: closedMovimientosIntermedios,
+      notasIntermedias: Array.isArray(bed.notasIntermedias) ? bed.notasIntermedias : [],
       destino: formData.destino,
       establecimientoRed: formData.establecimientoRed || '',
       otroEstablecimientoDetalle: formData.otroEstablecimientoDetalle || '',
       redPrivadaDetalle: formData.redPrivadaDetalle || '',
       observaciones: formData.observaciones || '',
-      cleaningAt: formData.fechaAlta || new Date().toISOString(),
-      dischargeAt: formData.fechaAlta || new Date().toISOString()
+      cleaningAt: effectiveDischargeIso,
+      dischargeAt: effectiveDischargeIso
     };
 
     // 1. Guardar en colección permanente discharges de Firestore
@@ -1179,6 +1310,8 @@ export default function Dashboard({
     if (formData.destino === 'Hospitalización domiciliaria') {
       updateBedState(roomId, bedId, {
         status: 'pending_hodom',
+        ubicacionIntermedia: null,
+        movimientosIntermedios: closedMovimientosIntermedios,
         previousPatient: previousPatientInfo
       });
 
@@ -1221,12 +1354,64 @@ export default function Dashboard({
         interconsultas: [],
         novedades: [],
         evolutions: [],
+        ubicacionIntermedia: null,
+        movimientosIntermedios: [],
+        notasIntermedias: [],
         previousPatient: previousPatientInfo,
         originalWaitingRequest: null
       });
     }
+
+    // Si el paciente acostado estaba simultáneamente en SAIP / Pabellón-Recuperación, liberar ese cupo automáticamente
+    if (bed.ubicacionIntermedia?.unitId && onReleaseIntermediateUnit) {
+      onReleaseIntermediateUnit(bed.ubicacionIntermedia.unitId, {
+        destinoRetiro: `Alta Médica desde Cama DEIS (${formData.destino || 'Sin destino'})`,
+        observacionesSalida: formData.observaciones || 'Liberado automáticamente al registrar Alta Médica de cama DEIS.',
+        registradoPor: user?.name || user?.username || 'Usuario',
+        skipBedClear: true
+      }).catch(err => console.warn('[Dashboard] Aviso al liberar cupo intermedio tras alta de cama:', err));
+    }
+
     toast.success(`Alta médica registrada para ${cleanDischargeRecord.patient || bed.patient}. Cama enviada a aseo.`);
     setDischargingPatient(null);
+  };
+
+  // Movimiento intermedio desde Lista de Espera o desde Cama DEIS hacia SAIP / Pabellón-Recuperación
+  const handleMovementConfirm = async (movementData) => {
+    if (!dischargingPatient) return;
+
+    if (dischargingPatient.isWaiting) {
+      if (!onMoveWaitingIntermediate) return;
+      const orig = dischargingPatient.bed.originalWaitingRequest || dischargingPatient.bed;
+      try {
+        await onMoveWaitingIntermediate(orig, movementData);
+        if (movementData.action === 'clear') {
+          toast.success(`${orig.name || orig.patient} retornó a espera estándar en Urgencia (mantiene tiempo de espera DEIS).`);
+        } else {
+          toast.success(`Movimiento registrado: ${orig.name || orig.patient} en espera física en ${movementData.sector} (mantiene espera por cama DEIS).`);
+        }
+        setDischargingPatient(null);
+      } catch (err) {
+        console.error('[Dashboard] Error registrando movimiento intermedio:', err);
+        toast.error('No se pudo registrar el movimiento intermedio.');
+      }
+      return;
+    }
+
+    if (!onMoveInpatientIntermediate) return;
+    const { roomId, bed } = dischargingPatient;
+    try {
+      await onMoveInpatientIntermediate(roomId, bed, movementData);
+      if (movementData.action === 'clear') {
+        toast.success(`${bed.patient} retornó a su Cama DEIS (Hab ${roomId} — Cama ${bed.id}). Cupo intermedio liberado.`);
+      } else {
+        toast.success(`${bed.patient} derivado a ${movementData.sector} conservando su Cama DEIS (Hab ${roomId} — Cama ${bed.id}) y días de estadía.`);
+      }
+      setDischargingPatient(null);
+    } catch (err) {
+      console.error('[Dashboard] Error registrando movimiento intermedio de paciente acostado:', err);
+      toast.error('No se pudo registrar el movimiento intermedio.');
+    }
   };
 
   const handleUndoDischarge = async (roomId, bedId) => {
@@ -1323,12 +1508,18 @@ export default function Dashboard({
         return;
       }
 
-      const requestToRestore = targetBed.originalWaitingRequest || {
+      const nowIsoUndo = new Date().toISOString();
+      const closedUndoMovs = Array.isArray(targetBed.movimientosIntermedios)
+        ? targetBed.movimientosIntermedios.map(m =>
+            !m.exitedAt ? { ...m, exitedAt: nowIsoUndo, exitReason: 'Revocación de Acueste (Retorno a Lista de Espera)' } : m
+          )
+        : [];
+      const baseRequestToRestore = targetBed.originalWaitingRequest || {
         id: targetBed.rut ? `W-${targetBed.rut}` : `W-${Date.now()}`,
         name: targetBed.patient || 'Paciente Sin Nombre',
         age: parseInt(targetBed.age) || 0,
         fechaNacimiento: targetBed.fechaNacimiento || '',
-        requestedAt: targetBed.assignedAt || new Date().toISOString(),
+        requestedAt: targetBed.assignedAt || nowIsoUndo,
         diagnosis: targetBed.diagnosis || 'Sin diagnóstico principal',
         priority: targetBed.prioridad || 3,
         origin: targetBed.servicioSol || 'Urgencia',
@@ -1354,6 +1545,12 @@ export default function Dashboard({
             note: '↩️ Acueste revocado - Paciente devuelto a la lista de espera'
           }
         ]
+      };
+      const requestToRestore = {
+        ...baseRequestToRestore,
+        ubicacionIntermedia: null,
+        movimientosIntermedios: closedUndoMovs.length > 0 ? closedUndoMovs : (baseRequestToRestore.movimientosIntermedios || []),
+        notasIntermedias: Array.isArray(targetBed.notasIntermedias) ? targetBed.notasIntermedias : (baseRequestToRestore.notasIntermedias || [])
       };
 
       // Primero liberar la cama; solo si tiene éxito, agregar a waitingList
@@ -1385,6 +1582,9 @@ export default function Dashboard({
         waitMinutes: null,
         info: null,
         especialidadTratante: null,
+        ubicacionIntermedia: null,
+        movimientosIntermedios: [],
+        notasIntermedias: [],
         originalWaitingRequest: null
       };
 
@@ -1409,6 +1609,15 @@ export default function Dashboard({
       });
 
       if (success !== false) {
+        if (targetBed.ubicacionIntermedia?.unitId && onReleaseIntermediateUnit) {
+          onReleaseIntermediateUnit(targetBed.ubicacionIntermedia.unitId, {
+            destinoRetiro: 'Revocación de Acueste (Retorno a Lista de Espera)',
+            observacionesSalida: 'Cupo intermedio liberado al revocar acueste de cama DEIS.',
+            registradoPor: user?.name || user?.username || 'Gestor',
+            skipBedClear: true,
+            skipWaitingListClear: true
+          }).catch(err => console.warn('[Dashboard] Aviso liberando cupo intermedio tras revocar acueste:', err));
+        }
         addFirestoreDoc('waitingList', requestToRestore).catch(e => console.warn(e));
         if (setWaitingList) setWaitingList(prev => [...prev, requestToRestore]);
         toast.success('Acueste revocado; paciente devuelto a la lista de espera');
@@ -1537,6 +1746,9 @@ export default function Dashboard({
       interconsultas: [],
       novedades: [],
       evolutions: [],
+      ubicacionIntermedia: null,
+      movimientosIntermedios: [],
+      notasIntermedias: [],
       previousPatient: null,
       cleaningAt: null
     });
@@ -1929,6 +2141,9 @@ export default function Dashboard({
                   interconsultas: [],
                   novedades: [],
                   evolutions: [],
+                  ubicacionIntermedia: null,
+                  movimientosIntermedios: [],
+                  notasIntermedias: [],
                   previousPatient: null,
                   cleaningAt: new Date().toISOString()
                 };
@@ -1978,6 +2193,25 @@ export default function Dashboard({
       }
       return JSON.parse(JSON.stringify(next));
     });
+
+    // Si alguno de los pacientes trasladados se encontraba simultáneamente en SAIP / Pabellón, actualizar su referencia de cama DEIS
+    if (onSyncIntermediateBedRef) {
+      if (sourceBedInfo.ubicacionIntermedia?.unitId) {
+        onSyncIntermediateBedRef(sourceBedInfo.ubicacionIntermedia.unitId, {
+          roomId: String(targetRoomId),
+          bedId: String(targetBedId),
+          bedType: targetBedInfo.tag || targetBedInfo.type || ''
+        }).catch(err => console.warn('[Dashboard] Aviso sincronizando bedRef tras traslado:', err));
+      }
+      if (transferType === 'enroque' && targetBedInfo.ubicacionIntermedia?.unitId) {
+        onSyncIntermediateBedRef(targetBedInfo.ubicacionIntermedia.unitId, {
+          roomId: String(sourceRoomId),
+          bedId: String(sourceBedId),
+          bedType: sourceBedInfo.tag || sourceBedInfo.type || ''
+        }).catch(err => console.warn('[Dashboard] Aviso sincronizando bedRef en enroque:', err));
+      }
+    }
+
     setEditingGrdBed(null);
   };
 
@@ -2036,7 +2270,7 @@ export default function Dashboard({
         handleDragEnd(event);
       }}
     >
-      <div className={`main-layout ${!showFilters ? 'filters-hidden' : ''} ${isDraggingActive ? 'dragging-active' : ''}`}>
+      <div className={`main-layout ${!showFilters ? 'filters-hidden' : ''} ${!canViewWaitingList ? 'waiting-hidden' : ''} ${isDraggingActive ? 'dragging-active' : ''}`}>
         {showFilters && (
           <aside className="sidebar">
             <div className="glass-panel sidebar-section">
@@ -2096,45 +2330,49 @@ export default function Dashboard({
                   <option value="basicos">Cuidados Básicos</option>
                 </select>
               </div>
-              <div>
-                <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>5. ESTADO ESTADÍA GRD</div>
-                <select className="glass-input" style={{ width: '100%' }} value={stayFilter} onChange={(e) => setStayFilter(e.target.value)}>
-                  <option value="todos">Todos los Estados</option>
-                  <option value="inlier">Inlier (Estándar)</option>
-                  <option value="riesgo">Riesgo Outlier</option>
-                  <option value="outlier">Outlier Superior (Rojo)</option>
-                </select>
-              </div>
-              <div style={{ marginTop: '20px' }}>
-                <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>6. IC PENDIENTES</div>
-                <select className="glass-input" style={{ width: '100%' }} value={icFilter} onChange={(e) => setIcFilter(e.target.value)}>
-                  <option value="todos">Todas las Camas</option>
-                  <option value="con_ic">Todas con IC Pendientes</option>
-                  {Array.from(new Set(
-                    Object.values(bedsData).flatMap(floor =>
-                      Object.values(floor).flatMap(sector =>
-                        sector.flatMap(room =>
-                          room.beds.flatMap(bed =>
-                            (bed.interconsultas || []).filter(ic => ic.estado === 'pendiente').map(ic => ic.especialidadDestino)
+              {canSeeClinicalCard && (
+                <>
+                  <div>
+                    <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>5. ESTADO ESTADÍA GRD</div>
+                    <select className="glass-input" style={{ width: '100%' }} value={stayFilter} onChange={(e) => setStayFilter(e.target.value)}>
+                      <option value="todos">Todos los Estados</option>
+                      <option value="inlier">Inlier (Estándar)</option>
+                      <option value="riesgo">Riesgo Outlier</option>
+                      <option value="outlier">Outlier Superior (Rojo)</option>
+                    </select>
+                  </div>
+                  <div style={{ marginTop: '20px' }}>
+                    <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>6. IC PENDIENTES</div>
+                    <select className="glass-input" style={{ width: '100%' }} value={icFilter} onChange={(e) => setIcFilter(e.target.value)}>
+                      <option value="todos">Todas las Camas</option>
+                      <option value="con_ic">Todas con IC Pendientes</option>
+                      {Array.from(new Set(
+                        Object.values(bedsData).flatMap(floor =>
+                          Object.values(floor).flatMap(sector =>
+                            sector.flatMap(room =>
+                              room.beds.flatMap(bed =>
+                                (bed.interconsultas || []).filter(ic => ic.estado === 'pendiente').map(ic => ic.especialidadDestino)
+                              )
+                            )
                           )
                         )
-                      )
-                    )
-                  )).sort().map(esp => (
-                    <option key={esp} value={`ic_${esp}`}>IC {esp}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ marginTop: '20px' }}>
-                <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>7. ESPECIALIDAD TRATANTE</div>
-                <MultiSearchableSelect
-                  options={ESPECIALIDADES.map(e => ({ value: e, label: e }))}
-                  value={espTratanteFilter}
-                  onChange={setEspTratanteFilter}
-                  placeholder="Filtrar especialidad..."
-                  maxSelections={5}
-                />
-              </div>
+                      )).sort().map(esp => (
+                        <option key={esp} value={`ic_${esp}`}>IC {esp}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ marginTop: '20px' }}>
+                    <div className="sidebar-title" style={{ fontSize: '0.75rem', marginBottom: '12px', color: 'var(--accent-color)' }}>7. ESPECIALIDAD TRATANTE</div>
+                    <MultiSearchableSelect
+                      options={ESPECIALIDADES.map(e => ({ value: e, label: e }))}
+                      value={espTratanteFilter}
+                      onChange={setEspTratanteFilter}
+                      placeholder="Filtrar especialidad..."
+                      maxSelections={5}
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </aside>
         )}
@@ -2244,13 +2482,15 @@ export default function Dashboard({
                             onUndoDischarge={handleUndoDischarge}
                             onUndoAssignment={handleUndoAssignment}
                             onMarkHodomDoneByBed={onMarkHodomDoneByBed}
-                            onEditGrd={(rId, b) => setEditingGrdBed({ roomId: rId, bed: b })}
+                            onEditGrd={(rId, b) => perms.open_case_modal && setEditingGrdBed({ roomId: rId, bed: b })}
                             onBlockBed={(rId, bId) => {
+                              if (!perms.block_unblock_bed) return;
                               const roomData = bedsData[floor][sector].find(r => r.roomId === rId);
                               const bedData = roomData.beds.find(b => b.id === bId);
                               setBlockingBed({ roomId: rId, bed: bedData });
                             }}
                             onUnblockBed={(rId, bId) => {
+                              if (!perms.block_unblock_bed) return;
                               const roomData = bedsData[floor][sector].find(r => r.roomId === rId);
                               const bedData = roomData.beds.find(b => b.id === bId);
                               setUnblockingBed({ roomId: rId, bed: bedData });
@@ -2270,12 +2510,12 @@ export default function Dashboard({
           })}
         </main>
 
-        {!isVisor && (
+        {canViewWaitingList && (
           <aside className="waiting-list-section">
             <div className="glass-panel sidebar-section">
               <WaitingList
                 patients={waitingList}
-                onSelectPatient={(p) => setSelectedPatient(selectedPatient?.id === p.id ? null : p)}
+                onSelectPatient={(p) => canAssignBed && setSelectedPatient(selectedPatient?.id === p.id ? null : p)}
                 onViewPatient={onViewPatient}
                 onEditPatient={onEditPatient}
                 onDischargeWaiting={handleDischargeWaiting}
@@ -2346,9 +2586,24 @@ export default function Dashboard({
         {dischargingPatient && (
           <DischargeModal
             bed={{ ...dischargingPatient.bed, roomId: dischargingPatient.roomId }}
+            isWaiting={Boolean(dischargingPatient.isWaiting)}
+            bedsData={bedsData}
             user={user}
+            postDischargeUnits={postDischargeUnits}
             onConfirm={handleDischargeConfirm}
-            onHodomSubmit={onHodomSubmit}
+            onMovementConfirm={handleMovementConfirm}
+            onRequestAssignDeisBed={(patientObj, chosenBed) => {
+              setDischargingPatient(null);
+              setPendingAssignment({
+                patient: patientObj,
+                roomId: chosenBed.roomId,
+                bedId: chosenBed.bedId,
+                serviceMismatch: !chosenBed.isCompatible,
+                bedType: chosenBed.bedType
+              });
+            }}
+            onAddNote={onAddIntermediateNote}
+            onDeleteNote={onDeleteIntermediateNote}
             onClose={() => setDischargingPatient(null)}
           />
         )}

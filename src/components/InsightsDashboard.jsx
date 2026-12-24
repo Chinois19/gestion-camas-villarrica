@@ -360,7 +360,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         cleaning: 1,
         blocked: stats.blockedBeds,
         total: curTotalBeds,
-        color: '#f97316'
+        color: 'var(--tone-orange-text)'
       });
     } else if (temporalGranularity === 'month') {
       // PROMEDIOS DIARIOS DE CADA DÍA DESDE EL 01 DE AGOSTO (01/08 - 18/08)
@@ -376,10 +376,10 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         const occ = Math.round((occRate / 100) * curTotalBeds);
         const avail = Math.max(0, curTotalBeds - occ - 1);
 
-        let color = '#22c55e';
-        if (score >= 80) color = '#ef4444';
-        else if (score >= 60) color = '#f97316';
-        else if (score >= 35) color = '#eab308';
+        let color = 'var(--tone-success-text)';
+        if (score >= 80) color = 'var(--tone-danger-text)';
+        else if (score >= 60) color = 'var(--tone-orange-text)';
+        else if (score >= 35) color = 'var(--tone-warning-text)';
 
         points.push({
           label: `${d < 10 ? '0' + d : d}/08`,
@@ -411,10 +411,10 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           const occ = Math.round((occRate / 100) * curTotalBeds);
           const avail = Math.max(0, curTotalBeds - occ - 1);
 
-          let color = '#22c55e';
-          if (score >= 80) color = '#ef4444';
-          else if (score >= 60) color = '#f97316';
-          else if (score >= 35) color = '#eab308';
+          let color = 'var(--tone-success-text)';
+          if (score >= 80) color = 'var(--tone-danger-text)';
+          else if (score >= 60) color = 'var(--tone-orange-text)';
+          else if (score >= 35) color = 'var(--tone-warning-text)';
 
           points.push({
             label: `${h < 10 ? '0' + h : h}`,
@@ -464,25 +464,25 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           else score = 34;
         }
 
-        let bg = 'rgba(34, 197, 94, 0.2)';
-        let border = 'rgba(34, 197, 94, 0.4)';
-        let color = '#22c55e';
+        let bg = 'var(--tone-success-bg)';
+        let border = 'var(--tone-success-border)';
+        let color = 'var(--tone-success-text)';
         let status = 'Normal';
 
         if (score >= 85) {
-          bg = 'rgba(239, 68, 68, 0.35)';
-          border = 'rgba(239, 68, 68, 0.7)';
-          color = '#ef4444';
+          bg = 'var(--tone-danger-bg)';
+          border = 'var(--tone-danger-border)';
+          color = 'var(--tone-danger-text)';
           status = 'Saturación Crítica (Estado Negro)';
         } else if (score >= 70) {
-          bg = 'rgba(249, 115, 22, 0.3)';
-          border = 'rgba(249, 115, 22, 0.6)';
-          color = '#f97316';
+          bg = 'var(--tone-orange-bg)';
+          border = 'var(--tone-orange-border)';
+          color = 'var(--tone-orange-text)';
           status = 'Alta Tensión Operativa';
         } else if (score >= 50) {
-          bg = 'rgba(234, 179, 8, 0.25)';
-          border = 'rgba(234, 179, 8, 0.5)';
-          color = '#eab308';
+          bg = 'var(--tone-warning-bg)';
+          border = 'var(--tone-warning-border)';
+          color = 'var(--tone-warning-text)';
           status = 'Alerta Preventiva';
         }
 
@@ -589,7 +589,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           timeStr: `${p.elapsedDays} días internado`,
           projected: `Proyectado: ${p.projectedDays} días`,
           detail: p.diagnosis,
-          badgeColor: '#ef4444',
+          tone: 'danger',
           severity: 'Crítico'
         }));
       baseData = [...baseData, ...longStays];
@@ -606,7 +606,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           timeStr: `${p.waitHours.toFixed(1)} horas en espera`,
           projected: `Prioridad: ${p.priority || 'Normal'}`,
           detail: p.diagnosis || 'Sin diagnóstico registrado',
-          badgeColor: '#f97316',
+          tone: 'orange',
           severity: p.waitHours > 24 ? 'Crítico' : 'Moderado'
         }));
       baseData = [...baseData, ...waitingRisk];
@@ -621,7 +621,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         timeStr: `Inactiva desde: ${new Date(b.blockedAt).toLocaleDateString('es-CL')}`,
         projected: `Motivo: ${b.reason}`,
         detail: b.observation,
-        badgeColor: '#a855f7',
+        tone: 'violet',
         severity: 'Bloqueo'
       }));
       baseData = [...baseData, ...blocked];
@@ -660,7 +660,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         }
         .insights-tab-btn:hover {
           color: var(--text-primary);
-          background: rgba(255,255,255,0.02);
+          background: var(--surface-hover);
         }
         .insights-tab-btn.active {
           color: var(--accent);
@@ -676,44 +676,36 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           position: relative;
           overflow: hidden;
         }
-        .alert-card::before {
-          content: '';
-          position: absolute;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 60%);
-          pointer-events: none;
-        }
 
         .alert-card-negro {
-          border: 1px solid rgba(239, 68, 68, 0.4);
-          background: linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(10, 5, 5, 0.5) 100%);
-          box-shadow: 0 0 25px rgba(239, 68, 68, 0.18);
+          border: 1px solid var(--tone-danger-border);
+          background: var(--tone-danger-bg);
           animation: pulse-red-border 2.5s infinite;
         }
         @keyframes pulse-red-border {
-          0%, 100% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
-          50% { border-color: rgba(239, 68, 68, 0.85); box-shadow: 0 0 35px rgba(239, 68, 68, 0.3); }
+          0%, 100% { border-color: var(--tone-danger-border); box-shadow: var(--shadow-float); }
+          50% { border-color: var(--tone-danger-text); box-shadow: 0 0 0 3px var(--tone-danger-bg); }
         }
 
         .alert-card-naranja {
-          border: 1px solid rgba(249, 115, 22, 0.4);
-          background: linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(15, 8, 5, 0.5) 100%);
+          border: 1px solid var(--tone-orange-border);
+          background: var(--tone-orange-bg);
         }
 
         .alert-card-amarilla {
-          border: 1px solid rgba(234, 179, 8, 0.4);
-          background: linear-gradient(135deg, rgba(234, 179, 8, 0.08) 0%, rgba(12, 10, 5, 0.5) 100%);
+          border: 1px solid var(--tone-warning-border);
+          background: var(--tone-warning-bg);
         }
 
         .alert-card-normal {
-          border: 1px solid rgba(34, 197, 94, 0.4);
-          background: linear-gradient(135deg, rgba(34, 197, 94, 0.08) 0%, rgba(5, 10, 5, 0.5) 100%);
+          border: 1px solid var(--tone-success-border);
+          background: var(--tone-success-bg);
         }
 
         .stats-badge-danger {
-          background: rgba(239, 68, 68, 0.12);
-          border: 1px solid rgba(239, 68, 68, 0.3);
-          color: #ef4444;
+          background: var(--tone-danger-bg);
+          border: 1px solid var(--tone-danger-border);
+          color: var(--tone-danger-text);
           font-weight: 700;
           font-size: 0.72rem;
           padding: 3px 8px;
@@ -722,13 +714,13 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         }
         @keyframes blink-soft {
           0%, 100% { opacity: 0.95; }
-          50% { opacity: 0.45; }
+          50% { opacity: 0.65; }
         }
 
         .stats-badge-warning {
-          background: rgba(245, 158, 11, 0.12);
-          border: 1px solid rgba(245, 158, 11, 0.3);
-          color: #f59e0b;
+          background: var(--tone-warning-bg);
+          border: 1px solid var(--tone-warning-border);
+          color: var(--tone-warning-text);
           font-weight: 600;
           font-size: 0.72rem;
           padding: 3px 8px;
@@ -736,9 +728,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         }
 
         .stats-badge-success {
-          background: rgba(34, 197, 94, 0.12);
-          border: 1px solid rgba(34, 197, 94, 0.3);
-          color: #22c55e;
+          background: var(--tone-success-bg);
+          border: 1px solid var(--tone-success-border);
+          color: var(--tone-success-text);
           font-weight: 600;
           font-size: 0.72rem;
           padding: 3px 8px;
@@ -754,7 +746,8 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         .progress-bar-track {
           width: 100%;
           height: 6px;
-          background: rgba(255,255,255,0.06);
+          background: var(--surface-inset);
+          border: 1px solid var(--border-subtle);
           border-radius: 4px;
           overflow: hidden;
           margin-top: 6px;
@@ -781,7 +774,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           left: 5%;
           right: 5%;
           height: 2px;
-          background: rgba(255,255,255,0.08);
+          background: var(--border-light);
           z-index: 1;
           transform: translateY(-50%);
         }
@@ -798,7 +791,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           width: 44px;
           height: 44px;
           border-radius: 50%;
-          background: rgba(15, 23, 42, 0.9);
+          background: var(--surface-card);
           border: 2px solid var(--border-light);
           display: flex;
           align-items: center;
@@ -814,9 +807,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           transform: scale(1.1);
         }
         .timeline-step.danger .timeline-node {
-          border-color: #ef4444;
-          color: #ef4444;
-          box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+          border-color: var(--tone-danger-text);
+          color: var(--tone-danger-text);
+          box-shadow: 0 0 0 3px var(--tone-danger-bg);
         }
       `}</style>
 
@@ -833,7 +826,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
         </div>
         
         {/* TAB NAVIGATION */}
-        <div className="glass-panel" style={{ display: 'flex', padding: '3px', background: 'rgba(0,0,0,0.15)', borderRadius: '12px' }}>
+        <div className="glass-panel" style={{ display: 'flex', padding: '3px', background: 'var(--surface-inset)', borderRadius: '12px' }}>
           <button 
             onClick={() => setActiveTab('summary')} 
             className={`insights-tab-btn ${activeTab === 'summary' ? 'active' : ''}`}
@@ -889,16 +882,18 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
               <div style={{ 
                 background: 
-                  stats.alertLevel === 'ESTADO NEGRO' ? 'rgba(239, 68, 68, 0.15)' :
-                  stats.alertLevel === 'NARANJA' ? 'rgba(249, 115, 22, 0.15)' :
-                  stats.alertLevel === 'AMARILLA' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                  'var(--surface-card)',
                 color: 
-                  stats.alertLevel === 'ESTADO NEGRO' ? '#ef4444' :
-                  stats.alertLevel === 'NARANJA' ? '#f97316' :
-                  stats.alertLevel === 'eab308' ? '#eab308' : '#22c55e',
+                  stats.alertLevel === 'ESTADO NEGRO' ? 'var(--tone-danger-text)' :
+                  stats.alertLevel === 'NARANJA' ? 'var(--tone-orange-text)' :
+                  stats.alertLevel === 'AMARILLA' ? 'var(--tone-warning-text)' : 'var(--tone-success-text)',
                 padding: '14px',
                 borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.05)'
+                border: `1px solid ${
+                  stats.alertLevel === 'ESTADO NEGRO' ? 'var(--tone-danger-border)' :
+                  stats.alertLevel === 'NARANJA' ? 'var(--tone-orange-border)' :
+                  stats.alertLevel === 'AMARILLA' ? 'var(--tone-warning-border)' : 'var(--tone-success-border)'
+                }`
               }}>
                 {stats.alertLevel === 'ESTADO NEGRO' ? <ShieldAlert size={32} /> :
                  stats.alertLevel === 'NARANJA' || stats.alertLevel === 'AMARILLA' ? <AlertTriangle size={32} /> : 
@@ -912,9 +907,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                       type="button"
                       onClick={() => setShowSaturationModal(true)}
                       style={{
-                        background: 'rgba(56, 189, 248, 0.15)',
-                        border: '1px solid rgba(56, 189, 248, 0.4)',
-                        color: '#38bdf8',
+                        background: 'var(--tone-info-bg)',
+                        border: '1px solid var(--tone-info-border)',
+                        color: 'var(--tone-info-text)',
                         padding: '4px 10px',
                         borderRadius: '8px',
                         fontSize: '0.78rem',
@@ -932,16 +927,16 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                       padding: '4px 10px', 
                       borderRadius: '8px', 
                       fontWeight: 700,
-                      background: 'rgba(0,0,0,0.3)',
-                      border: '1px solid var(--border-subtle)',
-                      color: '#fff'
+                      background: 'var(--surface-card)',
+                      border: '1px solid var(--border-light)',
+                      color: 'var(--text-primary)'
                     }}>
                       Índice de Alerta: {stats.alertScore} / 100
                     </span>
                   </div>
                 </div>
                 
-                <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '4px', color: '#fff' }}>
+                <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '4px', color: 'var(--text-primary)' }}>
                   {stats.alertLevel === 'ESTADO NEGRO' ? '⚠️ ESTADO NEGRO DETECTADO (Saturación Extrema)' :
                    stats.alertLevel === 'NARANJA' ? '⚡ ALERTA OPERATIVA NARANJA (Saturación Alta)' :
                    stats.alertLevel === 'AMARILLA' ? '⚠️ ALERTA PREVENTIVA AMARILLA (Saturación Media)' :
@@ -957,7 +952,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
 
                 {/* FACTORES DE EVIDENCIA EN TIEMPO REAL */}
                 {stats.alertReasons.length > 0 && (
-                  <div style={{ marginTop: '16px', padding: '14px', background: 'rgba(0,0,0,0.25)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ marginTop: '16px', padding: '14px', background: 'var(--surface-card)', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-secondary)', letterSpacing: '0.04em', display: 'block', marginBottom: '8px' }}>Evidencia en Tiempo Real:</span>
                     <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {stats.alertReasons.map((reason, idx) => (
@@ -974,8 +969,8 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
 
           {/* ACCESO RÁPIDO: DINÁMICA TEMPORAL & MAPA DE CALOR DE RIESGO */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(234, 179, 8, 0.1) 100%)',
-            border: '1px solid rgba(249, 115, 22, 0.3)',
+            background: 'var(--tone-orange-bg)',
+            border: '1px solid var(--tone-orange-border)',
             borderRadius: '14px',
             padding: '16px 20px',
             display: 'flex',
@@ -985,11 +980,11 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             gap: '12px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div style={{ background: 'rgba(249, 115, 22, 0.2)', color: '#f97316', padding: '10px', borderRadius: '10px' }}>
+              <div style={{ background: 'var(--surface-card)', color: 'var(--tone-orange-text)', border: '1px solid var(--tone-orange-border)', padding: '10px', borderRadius: '10px' }}>
                 <Flame size={24} />
               </div>
               <div>
-                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#fff' }}>
+                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Matriz Visual de Saturación y Mapa de Calor por Días y Horarios
                 </h4>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -1016,9 +1011,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                   <circle cx="60" cy="60" r="50" fill="transparent" stroke="var(--border-subtle)" strokeWidth="8" />
                   <circle cx="60" cy="60" r="50" fill="transparent" 
                     stroke={
-                      stats.globalOccupancy >= 95 ? '#ef4444' : 
-                      stats.globalOccupancy >= 85 ? 'var(--color-warn, #f97316)' : 
-                      stats.globalOccupancy >= 70 ? 'var(--color-caution, #eab308)' : 'var(--accent, #22c55e)'
+                      stats.globalOccupancy >= 95 ? 'var(--tone-danger-text)' :
+                      stats.globalOccupancy >= 85 ? 'var(--tone-orange-text)' :
+                      stats.globalOccupancy >= 70 ? 'var(--tone-warning-text)' : 'var(--tone-success-text)'
                     } 
                     strokeWidth="8" 
                     strokeDasharray="314" 
@@ -1027,7 +1022,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                   />
                 </svg>
                 <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <span style={{ fontSize: '1.8rem', fontWeight: 800, color: '#fff' }}>{stats.globalOccupancy}%</span>
+                  <span style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>{stats.globalOccupancy}%</span>
                   <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Ocupación</span>
                 </div>
               </div>
@@ -1049,7 +1044,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', background: 'var(--inset-bg)', borderRadius: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Espera Crítica UPC:</span>
-                  <strong style={{ color: stats.categories.upc.required > 0 ? '#ef4444' : 'var(--text-primary)' }}>
+                  <strong style={{ color: stats.categories.upc.required > 0 ? 'var(--tone-danger-text)' : 'var(--text-primary)' }}>
                     {stats.categories.upc.required} paciente(s)
                   </strong>
                 </div>
@@ -1071,16 +1066,16 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px', minHeight: '220px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Lock size={20} color="var(--color-blocked, #a855f7)" />
+                  <Lock size={20} color="var(--tone-violet-text)" />
                   <h4 style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0 }}>Camas Bloqueadas</h4>
                 </div>
-                <span style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--color-blocked, #a855f7)' }}>{stats.blockedBeds}</span>
+                <span style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--tone-violet-text)' }}>{stats.blockedBeds}</span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', background: 'var(--inset-bg)', borderRadius: '10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Tasa de Bloqueo:</span>
-                  <strong style={{ color: stats.blockedRate > 10 ? 'var(--color-blocked, #a855f7)' : 'var(--text-primary)' }}>{stats.blockedRate}% del total</strong>
+                  <strong style={{ color: stats.blockedRate > 10 ? 'var(--tone-violet-text)' : 'var(--text-primary)' }}>{stats.blockedRate}% del total</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Camas en Aseo activo:</span>
@@ -1089,7 +1084,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertCircle size={14} color="var(--color-blocked, #a855f7)" />
+                <AlertCircle size={14} color="var(--tone-violet-text)" />
                 <span>Causa principal: <strong>Infraestructura / RRHH</strong></span>
               </div>
             </div>
@@ -1113,9 +1108,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 const isSaturated = m.available === 0 && m.required > 0;
                 
                 return (
-                  <div key={m.key} className="glass-panel" style={{ padding: '16px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-subtle)' }}>
+                  <div key={m.key} className="glass-panel" style={{ padding: '16px', background: 'var(--surface-elevated)', border: '1px solid var(--border-subtle)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <strong style={{ fontSize: '0.9rem', color: '#fff' }}>{m.name}</strong>
+                      <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{m.name}</strong>
                       
                       {/* STATS BADGE */}
                       {isDeficit ? (
@@ -1152,7 +1147,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                           className="progress-bar-fill" 
                           style={{ 
                             width: `${m.occupancy}%`, 
-                            background: m.occupancy >= 95 ? '#ef4444' : m.occupancy >= 80 ? 'var(--color-warn, #f97316)' : 'var(--accent)'
+                            background: m.occupancy >= 95 ? 'var(--tone-danger-text)' : m.occupancy >= 80 ? 'var(--tone-orange-text)' : 'var(--accent)'
                           }}
                         />
                       </div>
@@ -1189,7 +1184,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div className="timeline-node">
                   <FileText size={20} />
                 </div>
-                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: '#fff' }}>1. Solicitud</strong>
+                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: 'var(--text-primary)' }}>1. Solicitud</strong>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Ingreso Formulario</span>
               </div>
 
@@ -1198,7 +1193,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div className="timeline-node">
                   <Clock size={20} />
                 </div>
-                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: '#fff' }}>2. Espera de Cama</strong>
+                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: 'var(--text-primary)' }}>2. Espera de Cama</strong>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Promedio: {stats.avgWaitHours} hrs</span>
               </div>
 
@@ -1207,7 +1202,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div className="timeline-node">
                   <Bed size={20} />
                 </div>
-                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: '#fff' }}>3. Preparación</strong>
+                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: 'var(--text-primary)' }}>3. Preparación</strong>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Turnaround Aseo: {stats.avgCleaningWait} min</span>
               </div>
 
@@ -1216,7 +1211,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div className="timeline-node">
                   <Activity size={20} />
                 </div>
-                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: '#fff' }}>4. Acueste / Estadía</strong>
+                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: 'var(--text-primary)' }}>4. Acueste / Estadía</strong>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>GRD Inlier / Outlier</span>
               </div>
 
@@ -1225,7 +1220,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div className="timeline-node">
                   <ArrowRightLeft size={20} />
                 </div>
-                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: '#fff' }}>5. Egresos / Traslados</strong>
+                <strong style={{ fontSize: '0.85rem', marginTop: '10px', color: 'var(--text-primary)' }}>5. Egresos / Traslados</strong>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Alta / HODOM / Interno</span>
               </div>
             </div>
@@ -1241,30 +1236,30 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </h4>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
-                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', textAlign: 'center' }}>
+                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Demora Promedio</span>
                   <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--accent)', marginTop: '4px' }}>{stats.avgWaitHours} hrs</div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Tiempo transcurrido desde ingreso</span>
                 </div>
-                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', textAlign: 'center' }}>
+                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Demora Máxima</span>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ef4444', marginTop: '4px' }}>{stats.longestWaitHours} hrs</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--tone-danger-text)', marginTop: '4px' }}>{stats.longestWaitHours} hrs</div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Paciente con mayor espera activa</span>
                 </div>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'var(--surface-inset)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '0.85rem' }}>Pacientes con más de 12 horas en espera:</span>
-                  <strong style={{ color: stats.patientsOver12h > 0 ? '#f97316' : 'var(--text-primary)' }}>{stats.patientsOver12h}</strong>
+                  <strong style={{ color: stats.patientsOver12h > 0 ? 'var(--tone-orange-text)' : 'var(--text-primary)' }}>{stats.patientsOver12h}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'var(--surface-inset)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '0.85rem' }}>Pacientes con más de 24 horas en espera:</span>
-                  <strong style={{ color: stats.patientsOver24h > 0 ? '#ef4444' : 'var(--text-primary)' }}>{stats.patientsOver24h}</strong>
+                  <strong style={{ color: stats.patientsOver24h > 0 ? 'var(--tone-danger-text)' : 'var(--text-primary)' }}>{stats.patientsOver24h}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: 'var(--surface-inset)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                   <span style={{ fontSize: '0.85rem' }}>Interconsultas activas pendientes:</span>
-                  <strong style={{ color: stats.icPendientes > 0 ? '#eab308' : 'var(--text-primary)' }}>{stats.icPendientes}</strong>
+                  <strong style={{ color: stats.icPendientes > 0 ? 'var(--tone-warning-text)' : 'var(--text-primary)' }}>{stats.icPendientes}</strong>
                 </div>
               </div>
             </div>
@@ -1272,19 +1267,19 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             {/* COLUMN 2: TRAZABILIDAD DE TRASLADOS Y EGRESOS */}
             <div className="glass-panel" style={{ padding: '24px' }}>
               <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', fontSize: '0.95rem', fontWeight: 700 }}>
-                <ArrowRightLeft size={16} color="#8b5cf6" />
+                <ArrowRightLeft size={16} color="var(--tone-violet-text)" />
                 Historial de Traslados y Turnaround
               </h4>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
-                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', textAlign: 'center' }}>
+                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Traslados Registrados</span>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#8b5cf6', marginTop: '4px' }}>{transferStats.total}</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--tone-violet-text)', marginTop: '4px' }}>{transferStats.total}</div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Movimientos en el periodo</span>
                 </div>
-                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', textAlign: 'center' }}>
+                <div style={{ padding: '14px', background: 'var(--inset-bg)', borderRadius: '10px', border: '1px solid var(--border-subtle)', textAlign: 'center' }}>
                   <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Estada Pre-Traslado</span>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#22c55e', marginTop: '4px' }}>{transferStats.avgPreStayDays} días</div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--tone-success-text)', marginTop: '4px' }}>{transferStats.avgPreStayDays} días</div>
                   <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Tiempo promedio en cama origen</span>
                 </div>
               </div>
@@ -1296,9 +1291,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {transferStats.topRoutes.length > 0 ? (
                     transferStats.topRoutes.map((route, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', padding: '6px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', padding: '6px 12px', background: 'var(--surface-inset)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <ArrowUpRight size={14} color="#8b5cf6" />
+                          <ArrowUpRight size={14} color="var(--tone-violet-text)" />
                           {route.name}
                         </span>
                         <strong>{route.count} casos ({route.percent}%)</strong>
@@ -1324,7 +1319,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           
           {/* SEARCH & FILTERS IN AUDIT */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-            <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.15)', padding: '3px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'flex', gap: '8px', background: 'var(--surface-inset)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
               <button 
                 onClick={() => setAuditFilter('all')} 
                 className={`glass-button ${auditFilter === 'all' ? 'primary' : 'secondary'}`}
@@ -1368,17 +1363,17 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           </div>
 
           {/* AUDIT TABLE */}
-          <div style={{ overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: '12px', background: 'rgba(0,0,0,0.1)' }}>
+          <div style={{ overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: '12px', background: 'var(--surface-card)' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
               <thead>
-                <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--border-subtle)' }}>
+                <tr style={{ background: 'var(--surface-inset)', borderBottom: '1px solid var(--border-subtle)' }}>
                   <th style={{ padding: '14px 16px', color: 'var(--accent)', fontWeight: 700 }}>Categoría Alerta</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Paciente / Objeto</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Identificación</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Servicio / Ubicación</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Trazabilidad Tiempo</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Criterio Alerta</th>
-                  <th style={{ padding: '14px 16px', fontWeight: 600 }}>Diagnóstico / Causal</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Paciente / Objeto</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Identificación</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Servicio / Ubicación</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Trazabilidad Tiempo</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Criterio Alerta</th>
+                  <th style={{ padding: '14px 16px', fontWeight: 600, color: 'var(--text-secondary)' }}>Diagnóstico / Causal</th>
                 </tr>
               </thead>
               <tbody>
@@ -1391,17 +1386,17 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                           fontWeight: 700, 
                           padding: '3px 8px', 
                           borderRadius: '6px', 
-                          background: `${row.badgeColor}18`, 
-                          border: `1px solid ${row.badgeColor}35`,
-                          color: row.badgeColor 
+                          background: `var(--tone-${row.tone}-bg)`, 
+                          border: `1px solid var(--tone-${row.tone}-border)`,
+                          color: `var(--tone-${row.tone}-text)` 
                         }}>
                           {row.type}
                         </span>
                       </td>
-                      <td style={{ padding: '14px 16px', fontWeight: 700, color: '#fff' }}>{row.patient}</td>
+                      <td style={{ padding: '14px 16px', fontWeight: 700, color: 'var(--text-primary)' }}>{row.patient}</td>
                       <td style={{ padding: '14px 16px', color: 'var(--text-secondary)' }}>{row.rut}</td>
                       <td style={{ padding: '14px 16px', color: 'var(--text-secondary)' }}>{row.location}</td>
-                      <td style={{ padding: '14px 16px', fontWeight: 600, color: row.severity === 'Crítico' ? '#ef4444' : 'var(--text-primary)' }}>
+                      <td style={{ padding: '14px 16px', fontWeight: 600, color: row.severity === 'Crítico' ? 'var(--tone-danger-text)' : 'var(--text-primary)' }}>
                         {row.timeStr}
                       </td>
                       <td style={{ padding: '14px 16px', color: 'var(--text-secondary)' }}>{row.projected}</td>
@@ -1436,11 +1431,11 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ background: 'rgba(249, 115, 22, 0.15)', color: '#f97316', padding: '10px', borderRadius: '12px' }}>
+                <div style={{ background: 'var(--tone-orange-bg)', color: 'var(--tone-orange-text)', border: '1px solid var(--tone-orange-border)', padding: '10px', borderRadius: '12px' }}>
                   <Flame size={24} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#fff' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                     Dinámica Temporal y Mapa de Calor de Saturación Asistencial
                   </h3>
                   <p style={{ margin: '2px 0 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
@@ -1450,7 +1445,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.3)', color: '#38bdf8', padding: '6px 12px', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ background: 'var(--tone-info-bg)', border: '1px solid var(--tone-info-border)', color: 'var(--tone-info-text)', padding: '6px 12px', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Calendar size={14} /> Período: 01/08/2026 a la fecha
                 </div>
               </div>
@@ -1465,16 +1460,15 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Categoría / Servicio:</span>
                 <select
+                  className="glass-input"
                   value={temporalCategory}
                   onChange={e => setTemporalCategory(e.target.value)}
                   style={{
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid var(--border-subtle)',
-                    color: '#fff',
                     padding: '8px 14px',
                     borderRadius: '10px',
                     fontSize: '0.82rem',
-                    fontWeight: 600
+                    fontWeight: 600,
+                    width: 'auto'
                   }}
                 >
                   <option value="all">Todas las Categorías ({stats.totalBeds} Camas)</option>
@@ -1487,12 +1481,12 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               {/* GRANULARITY DRILLDOWN BUTTONS WITH TECHNICAL TERMINOLOGY */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(0,0,0,0.2)', padding: '3px', borderRadius: '10px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--surface-inset)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-subtle)', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', padding: '0 6px', fontWeight: 600 }}>Nivel de Desglose:</span>
                 <button
                   onClick={() => setTemporalGranularity('continuous')}
                   className={`glass-button ${temporalGranularity === 'continuous' ? 'primary' : 'secondary'}`}
-                  style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '8px', background: temporalGranularity === 'continuous' ? 'rgba(56,189,248,0.25)' : undefined }}
+                  style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '8px' }}
                 >
                   🔓 Horas Continuas (00:00 - 23:59 por Día)
                 </button>
@@ -1513,20 +1507,20 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               {/* DATE RANGE INPUTS */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(0,0,0,0.2)', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface-inset)', padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Desde:</span>
                 <input 
                   type="date" 
                   value={temporalStartDate} 
                   onChange={e => setTemporalStartDate(e.target.value)}
-                  style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '0.82rem', fontFamily: 'inherit' }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: '0.82rem', fontFamily: 'inherit' }}
                 />
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Hasta:</span>
                 <input 
                   type="date" 
                   value={temporalEndDate} 
                   onChange={e => setTemporalEndDate(e.target.value)}
-                  style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: '0.82rem', fontFamily: 'inherit' }}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: '0.82rem', fontFamily: 'inherit' }}
                 />
               </div>
 
@@ -1536,22 +1530,22 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           {/* INSIGHT HIGHLIGHT CARDS FOR SENSITIVE COINCIDENCES */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
             <div style={{
-              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(249, 115, 22, 0.12) 100%)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              background: 'var(--tone-danger-bg)',
+              border: '1px solid var(--tone-danger-border)',
               borderRadius: '14px',
               padding: '16px 20px',
               display: 'flex',
               alignItems: 'center',
               gap: '14px'
             }}>
-              <div style={{ background: 'rgba(239, 68, 68, 0.2)', color: '#ef4444', padding: '10px', borderRadius: '10px' }}>
+              <div style={{ background: 'var(--surface-card)', color: 'var(--tone-danger-text)', border: '1px solid var(--tone-danger-border)', padding: '10px', borderRadius: '10px' }}>
                 <AlertTriangle size={24} />
               </div>
               <div>
-                <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#ef4444', fontWeight: 800, letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--tone-danger-text)', fontWeight: 800, letterSpacing: '0.05em' }}>
                   Franja de Mayor Presión Asistencial
                 </span>
-                <h5 style={{ margin: '2px 0 0 0', fontSize: '0.92rem', fontWeight: 800, color: '#fff' }}>
+                <h5 style={{ margin: '2px 0 0 0', fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {temporalAnalyticsData.peakWindow}
                 </h5>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -1561,22 +1555,22 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             </div>
 
             <div style={{
-              background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.12) 0%, rgba(56, 189, 248, 0.12) 100%)',
-              border: '1px solid rgba(34, 197, 94, 0.3)',
+              background: 'var(--tone-success-bg)',
+              border: '1px solid var(--tone-success-border)',
               borderRadius: '14px',
               padding: '16px 20px',
               display: 'flex',
               alignItems: 'center',
               gap: '14px'
             }}>
-              <div style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#22c55e', padding: '10px', borderRadius: '10px' }}>
+              <div style={{ background: 'var(--surface-card)', color: 'var(--tone-success-text)', border: '1px solid var(--tone-success-border)', padding: '10px', borderRadius: '10px' }}>
                 <CheckCircle size={24} />
               </div>
               <div>
-                <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#22c55e', fontWeight: 800, letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--tone-success-text)', fontWeight: 800, letterSpacing: '0.05em' }}>
                   Franja de Mayor Disponibilidad Operativa
                 </span>
-                <h5 style={{ margin: '2px 0 0 0', fontSize: '0.92rem', fontWeight: 800, color: '#fff' }}>
+                <h5 style={{ margin: '2px 0 0 0', fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                   {temporalAnalyticsData.quietWindow}
                 </h5>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -1590,14 +1584,14 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <TrendingUp size={18} color="#f97316" /> Curva Continua del Índice de Riesgo Asistencial (0 - 100 pts)
+                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <TrendingUp size={18} color="var(--tone-orange-text)" /> Curva Continua del Índice de Riesgo Asistencial (0 - 100 pts)
                 </h4>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   {temporalGranularity === 'hours' ? (
-                    <span style={{ color: '#38bdf8', fontWeight: 700 }}>📅 Visualizando desglose horario específico para: {selectedSpecificDate} de Agosto</span>
+                    <span style={{ color: 'var(--tone-info-text)', fontWeight: 700 }}>📅 Visualizando desglose horario específico para: {selectedSpecificDate} de Agosto</span>
                   ) : temporalGranularity === 'continuous' ? (
-                    <span style={{ color: '#38bdf8', fontWeight: 700 }}>📜 Vista en Serie Continua Multi-Día (Utilice el Scroll Horizontal para desplazarse)</span>
+                    <span style={{ color: 'var(--tone-info-text)', fontWeight: 700 }}>📜 Vista en Serie Continua Multi-Día (Utilice el Scroll Horizontal para desplazarse)</span>
                   ) : (
                     `Traza con transiciones dinámicas de color según nivel de alerta: 🟢 Normal (<35) | 🟡 Preventiva (35-59) | 🟠 Operativa (60-79) | 🔴 Estado Negro (≥80)`
                   )}
@@ -1605,11 +1599,11 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               {/* COLOR LEGEND */}
-              <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', fontWeight: 700 }}>
-                <span style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }} /> Normal (&lt;35)</span>
-                <span style={{ color: '#eab308', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#eab308' }} /> Amarilla (35-59)</span>
-                <span style={{ color: '#f97316', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f97316' }} /> Naranja (60-79)</span>
-                <span style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} /> Estado Negro (≥80)</span>
+              <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', fontWeight: 700, flexWrap: 'wrap' }}>
+                <span style={{ color: 'var(--tone-success-text)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--tone-success-text)' }} /> Normal (&lt;35)</span>
+                <span style={{ color: 'var(--tone-warning-text)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--tone-warning-text)' }} /> Amarilla (35-59)</span>
+                <span style={{ color: 'var(--tone-orange-text)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--tone-orange-text)' }} /> Naranja (60-79)</span>
+                <span style={{ color: 'var(--tone-danger-text)', display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--tone-danger-text)' }} /> Estado Negro (≥80)</span>
               </div>
             </div>
 
@@ -1618,12 +1612,12 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               position: 'relative', 
               width: '100%', 
               overflowX: 'auto', 
-              background: 'rgba(0,0,0,0.25)', 
+              background: 'var(--surface-inset)', 
               borderRadius: '12px', 
               border: '1px solid var(--border-subtle)', 
               padding: '16px 16px 50px 16px',
               scrollbarWidth: 'thin',
-              scrollbarColor: '#38bdf8 rgba(0,0,0,0.3)'
+              scrollbarColor: 'var(--scrollbar-thumb) var(--scrollbar-track)'
             }}>
               {(() => {
                 const totalPts = temporalAnalyticsData.points.length;
@@ -1649,20 +1643,20 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                   <svg width={chartWidth} height={svgHeight} viewBox={`0 0 ${chartWidth} ${svgHeight}`} preserveAspectRatio="none" style={{ overflow: 'visible', minWidth: '100%' }}>
                     <defs>
                       <linearGradient id="areaRiskGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                        <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
 
                     {/* Horizontal Risk Level Threshold Lines */}
-                    <line x1="0" y1="36" x2={chartWidth} y2="36" stroke="#ef4444" strokeWidth="1" strokeDasharray="4 4" opacity="0.3" />
-                    <text x={chartWidth - 5} y="32" fill="#ef4444" fontSize="10" textAnchor="end" fontWeight="700">80 pts (Estado Negro)</text>
+                    <line x1="0" y1="36" x2={chartWidth} y2="36" stroke="var(--tone-danger-text)" strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
+                    <text x={chartWidth - 5} y="32" fill="var(--tone-danger-text)" fontSize="10" textAnchor="end" fontWeight="700">80 pts (Estado Negro)</text>
 
-                    <line x1="0" y1="72" x2={chartWidth} y2="72" stroke="#f97316" strokeWidth="1" strokeDasharray="4 4" opacity="0.3" />
-                    <text x={chartWidth - 5} y="68" fill="#f97316" fontSize="10" textAnchor="end" fontWeight="700">60 pts (Alerta Naranja)</text>
+                    <line x1="0" y1="72" x2={chartWidth} y2="72" stroke="var(--tone-orange-text)" strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
+                    <text x={chartWidth - 5} y="68" fill="var(--tone-orange-text)" fontSize="10" textAnchor="end" fontWeight="700">60 pts (Alerta Naranja)</text>
 
-                    <line x1="0" y1="117" x2={chartWidth} y2="117" stroke="#eab308" strokeWidth="1" strokeDasharray="4 4" opacity="0.3" />
-                    <text x={chartWidth - 5} y="113" fill="#eab308" fontSize="10" textAnchor="end" fontWeight="700">35 pts (Alerta Amarilla)</text>
+                    <line x1="0" y1="117" x2={chartWidth} y2="117" stroke="var(--tone-warning-text)" strokeWidth="1" strokeDasharray="4 4" opacity="0.4" />
+                    <text x={chartWidth - 5} y="113" fill="var(--tone-warning-text)" fontSize="10" textAnchor="end" fontWeight="700">35 pts (Alerta Amarilla)</text>
 
                     {/* Area fill under curve */}
                     {areaD && <path d={areaD} fill="url(#areaRiskGrad)" />}
@@ -1708,9 +1702,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                           {/* Vertical Dashed Line Divider for Day Boundaries */}
                           {p.isNewDay && (
                             <>
-                              <line x1={cx} y1="0" x2={cx} y2="165" stroke="rgba(56,189,248,0.35)" strokeWidth="1.5" strokeDasharray="3 3" />
-                              <rect x={cx} y="195" width={24 * 32} height="24" rx="4" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.2)" strokeWidth="1" />
-                              <text x={cx + 12} y="211" fill="#38bdf8" fontSize="11" fontWeight="800" textAnchor="start">
+                              <line x1={cx} y1="0" x2={cx} y2="165" stroke="var(--tone-info-border)" strokeWidth="1.5" strokeDasharray="3 3" />
+                              <rect x={cx} y="195" width={24 * 32} height="24" rx="4" fill="var(--tone-info-bg)" stroke="var(--tone-info-border)" strokeWidth="1" />
+                              <text x={cx + 12} y="211" fill="var(--tone-info-text)" fontSize="11" fontWeight="800" textAnchor="start">
                                 📅 {p.dateShort} (00:00 - 23:59)
                               </text>
                             </>
@@ -1722,7 +1716,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                             cy={cy} 
                             r={isContinuous ? 3.5 : 6} 
                             fill={p.color} 
-                            stroke="var(--panel-bg, #0f172a)" 
+                            stroke="var(--surface-card)" 
                             strokeWidth="2" 
                           />
 
@@ -1731,7 +1725,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                             <text 
                               x={cx} 
                               y={cy - 8} 
-                              fill="#fff" 
+                              fill="var(--text-primary)" 
                               fontSize={isContinuous ? "8" : "9"} 
                               textAnchor="middle" 
                               fontWeight="800"
@@ -1745,7 +1739,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                             <text 
                               x={cx} 
                               y="180" 
-                              fill={isContinuous ? (p.hour % 6 === 0 ? "#38bdf8" : "rgba(255,255,255,0.7)") : "#38bdf8"} 
+                              fill={isContinuous ? (p.hour % 6 === 0 ? "var(--tone-info-text)" : "var(--text-secondary)") : "var(--tone-info-text)"} 
                               fontSize={isContinuous ? "8" : "10"} 
                               textAnchor="middle"
                               fontWeight={isContinuous ? (p.hour % 6 === 0 ? "800" : "600") : "700"}
@@ -1769,9 +1763,9 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 display: 'flex',
                 justify: 'space-between',
                 alignItems: 'center',
-                background: 'rgba(15, 23, 42, 0.95)',
-                backdropFilter: 'blur(8px)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
+                background: 'var(--surface-popover)',
+                border: '1px solid var(--border-light)',
+                boxShadow: 'var(--shadow-float)',
                 borderRadius: '8px',
                 padding: '6px 14px',
                 fontSize: '0.75rem',
@@ -1779,7 +1773,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 flexWrap: 'wrap',
                 gap: 8
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#38bdf8', fontWeight: 700 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--tone-info-text)', fontWeight: 700 }}>
                   <Clock size={13} />
                   <span>
                     Eje X: {temporalGranularity === 'continuous' ? 'HORAS POR DÍA (00:00 a 23:59 desde 01/08)' : temporalGranularity === 'month' ? 'PROMEDIO DIARIO POR FECHA (01/08 - 18/08)' : 'PROMEDIO MENSUAL (AGOSTO 2026)'}
@@ -1822,18 +1816,18 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               <h5 style={{ margin: '0 0 10px 0', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                 Distribución Proporcional de Estados de Cama por Período
               </h5>
-              <div style={{ display: 'flex', height: '24px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <div style={{ width: `${Math.round((stats.occupiedBeds / stats.totalBeds) * 100)}%`, background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#fff' }} title="Ocupadas">
+              <div style={{ display: 'flex', height: '26px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ width: `${Math.round((stats.occupiedBeds / stats.totalBeds) * 100)}%`, background: '#1668e3', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffffff' }} title="Ocupadas">
                   {stats.occupiedBeds} Ocupadas ({Math.round((stats.occupiedBeds / stats.totalBeds) * 100)}%)
                 </div>
-                <div style={{ width: `${Math.round((stats.availableBeds / stats.totalBeds) * 100)}%`, background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#fff' }} title="Disponibles">
+                <div style={{ width: `${Math.round((stats.availableBeds / stats.totalBeds) * 100)}%`, background: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffffff' }} title="Disponibles">
                   {stats.availableBeds} Disponibles
                 </div>
-                <div style={{ width: `${Math.round((stats.cleaningBeds / stats.totalBeds) * 100)}%`, background: '#eab308', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#000' }} title="En Aseo">
+                <div style={{ width: `${Math.round((stats.cleaningBeds / stats.totalBeds) * 100)}%`, background: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffffff' }} title="En Aseo">
                   {stats.cleaningBeds} Aseo
                 </div>
                 {stats.blockedBeds > 0 && (
-                  <div style={{ width: `${Math.round((stats.blockedBeds / stats.totalBeds) * 100)}%`, background: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#fff' }} title="Inhabilitadas">
+                  <div style={{ width: `${Math.round((stats.blockedBeds / stats.totalBeds) * 100)}%`, background: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffffff' }} title="Inhabilitadas">
                     {stats.blockedBeds} Inhabilitadas
                   </div>
                 )}
@@ -1845,8 +1839,8 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
           <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Grid size={18} color="#22c55e" /> Matriz de Calor: Saturación por Día de la Semana y Horario
+                <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Grid size={18} color="var(--tone-success-text)" /> Matriz de Calor: Saturación por Día de la Semana y Horario
                 </h4>
                 <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Haz clic en cualquier celda para auditar los detalles de congestión y cruzamiento de demanda de esa franja horaria.
@@ -1854,17 +1848,17 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
               </div>
 
               {/* HEATMAP LEGEND */}
-              <div style={{ display: 'flex', gap: '8px', fontSize: '0.75rem', fontWeight: 700 }}>
-                <span style={{ background: 'rgba(34, 197, 94, 0.2)', border: '1px solid rgba(34, 197, 94, 0.4)', color: '#22c55e', padding: '4px 8px', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', gap: '8px', fontSize: '0.75rem', fontWeight: 700, flexWrap: 'wrap' }}>
+                <span style={{ background: 'var(--tone-success-bg)', border: '1px solid var(--tone-success-border)', color: 'var(--tone-success-text)', padding: '4px 8px', borderRadius: '6px' }}>
                   🟢 &lt;50% Normal
                 </span>
-                <span style={{ background: 'rgba(234, 179, 8, 0.25)', border: '1px solid rgba(234, 179, 8, 0.5)', color: '#eab308', padding: '4px 8px', borderRadius: '6px' }}>
+                <span style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', color: 'var(--tone-warning-text)', padding: '4px 8px', borderRadius: '6px' }}>
                   🟡 50-69% Preventiva
                 </span>
-                <span style={{ background: 'rgba(249, 115, 22, 0.3)', border: '1px solid rgba(249, 115, 22, 0.6)', color: '#f97316', padding: '4px 8px', borderRadius: '6px' }}>
+                <span style={{ background: 'var(--tone-orange-bg)', border: '1px solid var(--tone-orange-border)', color: 'var(--tone-orange-text)', padding: '4px 8px', borderRadius: '6px' }}>
                   🟠 70-84% Alta Tensión
                 </span>
-                <span style={{ background: 'rgba(239, 68, 68, 0.35)', border: '1px solid rgba(239, 68, 68, 0.7)', color: '#ef4444', padding: '4px 8px', borderRadius: '6px' }}>
+                <span style={{ background: 'var(--tone-danger-bg)', border: '1px solid var(--tone-danger-border)', color: 'var(--tone-danger-text)', padding: '4px 8px', borderRadius: '6px' }}>
                   🔴 ≥85% Estado Negro
                 </span>
               </div>
@@ -1879,7 +1873,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                       Día / Franja Horaria
                     </th>
                     {temporalAnalyticsData.timeSlots.map(slot => (
-                      <th key={slot.id} style={{ padding: '10px 6px', color: '#fff', fontSize: '0.78rem', fontWeight: 700 }}>
+                      <th key={slot.id} style={{ padding: '10px 6px', color: 'var(--text-primary)', fontSize: '0.78rem', fontWeight: 700 }}>
                         <div>{slot.label}</div>
                         <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', fontWeight: 400 }}>{slot.name}</div>
                       </th>
@@ -1889,7 +1883,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                 <tbody>
                   {temporalAnalyticsData.heatmapMatrix.map((row, rIdx) => (
                     <tr key={rIdx}>
-                      <td style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800, color: '#fff', fontSize: '0.85rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px' }}>
+                      <td style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800, color: 'var(--text-primary)', fontSize: '0.85rem', background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}>
                         {row.day}
                       </td>
                       {row.slots.map((cell, cIdx) => (
@@ -1904,7 +1898,7 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
                             cursor: 'pointer',
                             transition: 'all 0.2s ease',
                             transform: selectedHeatCell?.day === cell.day && selectedHeatCell?.slot === cell.slot ? 'scale(1.05)' : 'none',
-                            boxShadow: selectedHeatCell?.day === cell.day && selectedHeatCell?.slot === cell.slot ? `0 0 12px ${cell.color}80` : 'none'
+                            boxShadow: selectedHeatCell?.day === cell.day && selectedHeatCell?.slot === cell.slot ? '0 0 0 2px var(--accent-border)' : 'none'
                           }}
                         >
                           <div style={{ fontSize: '1rem', fontWeight: 900, color: cell.color }}>
@@ -1924,22 +1918,22 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
             {/* SELECTED CELL DETAIL PANEL */}
             {selectedHeatCell && (
               <div style={{
-                background: 'rgba(0,0,0,0.3)',
+                background: 'var(--surface-elevated)',
                 border: `1px solid ${selectedHeatCell.border}`,
                 borderRadius: '12px',
                 padding: '16px 20px',
                 display: 'flex',
-                justify: 'space-between',
+                justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: '12px'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ background: `${selectedHeatCell.color}20`, color: selectedHeatCell.color, padding: '10px', borderRadius: '10px' }}>
+                  <div style={{ background: selectedHeatCell.bg, border: `1px solid ${selectedHeatCell.border}`, color: selectedHeatCell.color, padding: '10px', borderRadius: '10px' }}>
                     <Eye size={20} />
                   </div>
                   <div>
-                    <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#fff' }}>
+                    <h5 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                       Auditoría de Franja: {selectedHeatCell.day} ({selectedHeatCell.slot} - {selectedHeatCell.slotName})
                     </h5>
                     <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -1966,135 +1960,121 @@ export default function InsightsDashboard({ bedsData = {}, waitingList = [], tra
 
       {/* MODAL DEFINICIÓN E ÍNDICE DE SATURACIÓN */}
       {showSaturationModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(8px)',
-          zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px'
-        }}>
-          <div className="glass-panel" style={{
-            maxWidth: '750px', width: '100%', maxHeight: '85vh', overflowY: 'auto',
-            background: 'var(--panel-bg, #0f172a)', border: '1px solid var(--border-light, #334155)',
-            borderRadius: '20px', padding: '28px', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', position: 'relative'
-          }}>
-            <button
-              onClick={() => setShowSaturationModal(false)}
-              style={{
-                position: 'absolute', top: 20, right: 20, background: 'rgba(255,255,255,0.1)',
-                border: 'none', color: '#fff', width: 32, height: 32, borderRadius: '50%', cursor: 'pointer',
-                fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}
-            >
-              ✕
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-              <div style={{ padding: 10, borderRadius: 12, background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
-                <Activity size={24} />
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowSaturationModal(false)}>
+          <div className="modal-content glass-panel" style={{ maxWidth: '750px', width: '95%', maxHeight: '88vh', overflow: 'hidden' }}>
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ padding: 10, borderRadius: 12, background: 'var(--tone-info-bg)', border: '1px solid var(--tone-info-border)', color: 'var(--tone-info-text)', display: 'flex' }}>
+                  <Activity size={22} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
+                    Definición e Índice de Saturación Hospitalaria
+                  </h3>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0 }}>
+                    Metodología de cálculo y categorización de alertas del establecimiento
+                  </p>
+                </div>
               </div>
+              <button type="button" className="close-btn" onClick={() => setShowSaturationModal(false)} aria-label="Cerrar">
+                ✕
+              </button>
+            </div>
+
+            <div className="modal-body" style={{ overflowY: 'auto', padding: '22px 24px', gap: 18 }}>
+              {/* 1. DEFINICIÓN */}
               <div>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff', margin: 0 }}>
-                  Definición e Índice de Saturación Hospitalaria
-                </h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  Metodología de cálculo y categorización de alertas del establecimiento
+                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--tone-info-text)', margin: '0 0 6px 0' }}>
+                  1. ¿Qué es el Indicador de Saturación?
+                </h4>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0 }}>
+                  El <strong>Índice de Alerta de Saturación (0 a 100 Puntos)</strong> mide la tensión asistencial global del establecimiento. No se limita al porcentaje de camas ocupadas, sino que evalúa de forma dinámica la relación entre la oferta de camas activas, la demanda reprimida en lista de espera y las demoras críticas de acueste.
                 </p>
               </div>
-            </div>
 
-            <hr style={{ borderColor: 'var(--border-subtle, rgba(255,255,255,0.1))', margin: '16px 0' }} />
-
-            {/* 1. DEFINICIÓN */}
-            <div style={{ marginBottom: 20 }}>
-              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#38bdf8', marginBottom: 6 }}>
-                1. ¿Qué es el Indicador de Saturación?
-              </h4>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5, margin: 0 }}>
-                El <strong>Índice de Alerta de Saturación (0 a 100 Puntos)</strong> mide la tensión asistencial global del establecimiento. No se limita al porcentaje de camas ocupadas, sino que evalúa de forma dinámica la relación entre la oferta de camas activas, la demanda reprimida en lista de espera y las demoras críticas de acueste.
-              </p>
-            </div>
-
-            {/* 2. CÓMO SE CALCULA */}
-            <div style={{ marginBottom: 20 }}>
-              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#38bdf8', marginBottom: 8 }}>
-                2. ¿Cómo se calcula? (Ponderación por Factores)
-              </h4>
-              <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '14px', border: '1px solid var(--border-subtle)' }}>
-                <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.83rem', color: 'var(--text-primary)' }}>
-                  <li>
-                    <strong>Ocupación Global (Hasta 55 pts + Bonificación):</strong> % Ocupación Camas Activas x 0.55. Se suman +10 pts si supera 85% y otros +10 pts si supera 95%.
-                  </li>
-                  <li>
-                    <strong>Cuidados Críticos / UPC (Hasta 20 pts):</strong> +10 pts si UPC supera 95% de ocupación; +10 pts si existen pacientes esperando cama UCI/UTI sin disponibilidad.
-                  </li>
-                  <li>
-                    <strong>Cuellos de Botella en Espera (Hasta 15 pts):</strong> +10 pts si hay pacientes con &gt;24 hrs de espera de acueste; +5 pts si hay déficit acumulado de camas.
-                  </li>
-                  <li>
-                    <strong>Inhabilitación de Camas (Hasta 5 pts):</strong> +5 pts si &gt;10% del total de camas hospitalarias están inhabilitadas/bloqueadas.
-                  </li>
-                </ul>
+              {/* 2. CÓMO SE CALCULA */}
+              <div>
+                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--tone-info-text)', margin: '0 0 8px 0' }}>
+                  2. ¿Cómo se calcula? (Ponderación por Factores)
+                </h4>
+                <div style={{ background: 'var(--surface-inset)', borderRadius: 12, padding: '14px', border: '1px solid var(--border-subtle)' }}>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.83rem', color: 'var(--text-primary)' }}>
+                    <li>
+                      <strong>Ocupación Global (Hasta 55 pts + Bonificación):</strong> % Ocupación Camas Activas x 0.55. Se suman +10 pts si supera 85% y otros +10 pts si supera 95%.
+                    </li>
+                    <li>
+                      <strong>Cuidados Críticos / UPC (Hasta 20 pts):</strong> +10 pts si UPC supera 95% de ocupación; +10 pts si existen pacientes esperando cama UCI/UTI sin disponibilidad.
+                    </li>
+                    <li>
+                      <strong>Cuellos de Botella en Espera (Hasta 15 pts):</strong> +10 pts si hay pacientes con &gt;24 hrs de espera de acueste; +5 pts si hay déficit acumulado de camas.
+                    </li>
+                    <li>
+                      <strong>Inhabilitación de Camas (Hasta 5 pts):</strong> +5 pts si &gt;10% del total de camas hospitalarias están inhabilitadas/bloqueadas.
+                    </li>
+                  </ul>
+                </div>
               </div>
-            </div>
 
-            {/* 3. CATEGORÍAS Y UMBRALES */}
-            <div style={{ marginBottom: 16 }}>
-              <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#38bdf8', marginBottom: 8 }}>
-                3. Categorías del Índice según Niveles de Saturación
-              </h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {/* 3. CATEGORÍAS Y UMBRALES */}
+              <div>
+                <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--tone-info-text)', margin: '0 0 8px 0' }}>
+                  3. Categorías del Índice según Niveles de Saturación
+                </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 
-                <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, color: '#22c55e', fontSize: '0.88rem' }}>✅ ESTADO OPERATIVO NORMAL</span>
-                    <span style={{ fontSize: '0.78rem', background: 'rgba(34, 197, 94, 0.2)', padding: '2px 8px', borderRadius: 6, color: '#22c55e', fontWeight: 700 }}>Puntaje &lt; 35 pts | Ocupación &lt; 85%</span>
+                  <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--tone-success-bg)', border: '1px solid var(--tone-success-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: 'var(--tone-success-text)', fontSize: '0.88rem' }}>✅ ESTADO OPERATIVO NORMAL</span>
+                      <span style={{ fontSize: '0.78rem', background: 'var(--surface-card)', border: '1px solid var(--tone-success-border)', padding: '2px 8px', borderRadius: 6, color: 'var(--tone-success-text)', fontWeight: 700 }}>Puntaje &lt; 35 pts | Ocupación &lt; 85%</span>
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                      Capacidad operativa óptima y flujo equilibrado entre ingresos y egresos. Operación estándar.
+                    </p>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                    Capacidad operativa óptima y flujo equilibrado entre ingresos y egresos. Operación estándar.
-                  </p>
-                </div>
 
-                <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid rgba(234, 179, 8, 0.3)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, color: '#eab308', fontSize: '0.88rem' }}>⚠️ ALERTA PREVENTIVA AMARILLA</span>
-                    <span style={{ fontSize: '0.78rem', background: 'rgba(234, 179, 8, 0.2)', padding: '2px 8px', borderRadius: 6, color: '#eab308', fontWeight: 700 }}>Puntaje 35 - 59 pts</span>
+                  <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: 'var(--tone-warning-text)', fontSize: '0.88rem' }}>⚠️ ALERTA PREVENTIVA AMARILLA</span>
+                      <span style={{ fontSize: '0.78rem', background: 'var(--surface-card)', border: '1px solid var(--tone-warning-border)', padding: '2px 8px', borderRadius: 6, color: 'var(--tone-warning-text)', fontWeight: 700 }}>Puntaje 35 - 59 pts</span>
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                      Carga operacional moderada. Se aconseja agilizar altas médicas, revisar candidatos a Hospitalización Domiciliaria (HODOM) y dar seguimiento al tiempo de aseo de camas.
+                    </p>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                    Carga operacional moderada. Se aconseja agilizar altas médicas, revisar candidatos a Hospitalización Domiciliaria (HODOM) y dar seguimiento al tiempo de aseo de camas.
-                  </p>
-                </div>
 
-                <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(249, 115, 22, 0.1)', border: '1px solid rgba(249, 115, 22, 0.3)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, color: '#f97316', fontSize: '0.88rem' }}>⚡ ALERTA OPERATIVA NARANJA</span>
-                    <span style={{ fontSize: '0.78rem', background: 'rgba(249, 115, 22, 0.2)', padding: '2px 8px', borderRadius: 6, color: '#f97316', fontWeight: 700 }}>Puntaje 60 - 79 pts | Ocupación ≥ 85%</span>
+                  <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--tone-orange-bg)', border: '1px solid var(--tone-orange-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: 'var(--tone-orange-text)', fontSize: '0.88rem' }}>⚡ ALERTA OPERATIVA NARANJA</span>
+                      <span style={{ fontSize: '0.78rem', background: 'var(--surface-card)', border: '1px solid var(--tone-orange-border)', padding: '2px 8px', borderRadius: 6, color: 'var(--tone-orange-text)', fontWeight: 700 }}>Puntaje 60 - 79 pts | Ocupación ≥ 85%</span>
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                      Saturación alta. Riesgo inminente de indisponibilidad ante emergencias complejas. Priorizar egresos matutinos y acelerar el tiempo de aseo de camas (turnaround).
+                    </p>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                    Saturación alta. Riesgo inminente de indisponibilidad ante emergencias complejas. Priorizar egresos matutinos y acelerar el tiempo de aseo de camas (turnaround).
-                  </p>
-                </div>
 
-                <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, color: '#ef4444', fontSize: '0.88rem' }}>⚠️ ESTADO NEGRO (Saturación Extrema)</span>
-                    <span style={{ fontSize: '0.78rem', background: 'rgba(239, 68, 68, 0.25)', padding: '2px 8px', borderRadius: 6, color: '#ef4444', fontWeight: 700 }}>Puntaje ≥ 80 pts | Ocupación ≥ 95%</span>
+                  <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--tone-danger-bg)', border: '1px solid var(--tone-danger-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: 'var(--tone-danger-text)', fontSize: '0.88rem' }}>⚠️ ESTADO NEGRO (Saturación Extrema)</span>
+                      <span style={{ fontSize: '0.78rem', background: 'var(--surface-card)', border: '1px solid var(--tone-danger-border)', padding: '2px 8px', borderRadius: 6, color: 'var(--tone-danger-text)', fontWeight: 700 }}>Puntaje ≥ 80 pts | Ocupación ≥ 95%</span>
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                      Bloqueo crítico de flujo hospitalario. Imposibilidad de absorber demandas vitales. Requiere activar egresos exprés (HODOM), derivaciones secundarias UGCC y posponer ingresos selectivos no urgentes.
+                    </p>
                   </div>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                    Bloqueo crítico de flujo hospitalario. Imposibilidad de absorber demandas vitales. Requiere activar egresos exprés (HODOM), derivaciones secundarias UGCC y posponer ingresos selectivos no urgentes.
-                  </p>
-                </div>
 
+                </div>
               </div>
-            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
-              <button
-                type="button"
-                className="glass-button primary"
-                onClick={() => setShowSaturationModal(false)}
-                style={{ padding: '8px 20px', fontSize: '0.85rem' }}
-              >
-                Entendido
-              </button>
+              <div className="modal-actions" style={{ marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="glass-button primary"
+                  onClick={() => setShowSaturationModal(false)}
+                  style={{ padding: '8px 20px', fontSize: '0.85rem' }}
+                >
+                  Entendido
+                </button>
+              </div>
             </div>
 
           </div>

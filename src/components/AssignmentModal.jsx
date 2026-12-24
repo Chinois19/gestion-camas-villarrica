@@ -6,12 +6,13 @@ import SearchableSelect from './SearchableSelect';
 import MultiSearchableSelect from './MultiSearchableSelect';
 import { CIE10_OPTIONS } from '../data/cie10Options';
 import { formatAgeDetailed } from '../utils/age';
+import { getPermissions } from '../utils/permissions';
 
 function ReadOnlyField({ label, value, color }) {
   return (
     <div style={{ marginBottom: '10px' }}>
       <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 700, letterSpacing: '0.05em' }}>{label}</div>
-      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '8px 12px', fontSize: '0.85rem', color: color || 'var(--text-primary)', minHeight: '36px', display: 'flex', alignItems: 'center' }}>
+      <div style={{ background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '8px', padding: '8px 12px', fontSize: '0.85rem', color: color || 'var(--text-primary)', minHeight: '36px', display: 'flex', alignItems: 'center' }}>
         {value || '—'}
       </div>
     </div>
@@ -62,7 +63,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
   const projectedDays = formData.grdId ? calculateProjectedDays(formData.grdId, parseInt(formData.severity)) : 0;
   const limitDays = formData.grdId ? getGrdLimit(formData.grdId, parseInt(formData.severity)) : 0;
   
-  const canEditRetroactive = user?.role === 'superadmin' || user?.role === 'administrador' || user?.role === 'gestor_camas' || user?.role === 'gestora_servicio';
+  const canEditRetroactive = getPermissions(user).assign_bed_retroactive;
 
   const [customDate, setCustomDate] = useState(() => {
     const d = new Date();
@@ -165,42 +166,27 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
       <div className="glass-panel modal-content assignment-form" style={{ maxWidth: '1200px', width: 'min(98vw, 1200px)', height: 'min(95vh, 850px)', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
         
         {/* Header */}
-        <div className="modal-header grd-modal-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.15)', padding: '20px 24px', zIndex: 10 }}>
+        <div className="modal-header grd-modal-header" style={{ padding: '18px 24px', zIndex: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="avatar" style={{ background: 'rgba(255, 255, 255, 0.18)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.25)' }}>
+            <div className="avatar" style={{ background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)' }}>
               <Activity size={20} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: 0, letterSpacing: '0.02em' }}>Asignación Clínica de Cama</h2>
-              <p style={{ fontSize: '0.78rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '3px', marginBottom: 0, fontWeight: 500 }}>
+              <h2 style={{ fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>Asignación Clínica de Cama</h2>
+              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '3px', marginBottom: 0, fontWeight: 500 }}>
                 Validación de solicitud y clasificación GRD
               </p>
             </div>
           </div>
-          <button 
-            type="button" 
-            className="close-btn" 
+          <button
+            type="button"
+            className="close-btn"
             onClick={onClose}
             disabled={isSaving}
+            aria-label="Cerrar asignación clínica"
             style={{
-              background: 'rgba(255, 255, 255, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#ffffff',
-              transition: 'all 0.2s ease',
-              width: '36px',
-              height: '36px',
               opacity: isSaving ? 0.5 : 1,
               cursor: isSaving ? 'not-allowed' : 'pointer'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(239, 68, 68, 0.25)';
-              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.45)';
-              e.currentTarget.style.color = '#ffffff';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-              e.currentTarget.style.color = '#ffffff';
             }}
           >
             <X size={20} />
@@ -214,9 +200,9 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
           <div className="modal-body" style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
             
             {bed.serviceMismatch && (
-              <div className="glass-panel" style={{ background: 'rgba(255, 170, 0, 0.1)', border: '1px solid rgba(255, 170, 0, 0.5)', padding: '16px', marginBottom: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#ffaa00' }}>
-                  <AlertTriangle size={24} />
+              <div className="glass-panel" style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', padding: '16px', marginBottom: '24px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--tone-warning-text)' }}>
+                  <AlertTriangle size={24} style={{ flexShrink: 0 }} />
                   <div>
                     <strong>Advertencia de Incompatibilidad:</strong> Está asignando un paciente que requiere cama <strong>{patient.bedTypeRequired}</strong> a una cama etiquetada como <strong>{bed.bedType || bed.tag || 'Básica'}</strong>.
                   </div>
@@ -229,7 +215,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
               {/* Left Column (Sidebar) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="traceability-section glass-panel" style={{ padding: '16px' }}>
-                  <h3 className="section-title" style={{ fontSize: '0.8rem', color: 'var(--accent-color)', borderColor: 'var(--glass-border)', paddingBottom: '8px', marginBottom: '12px' }}>
+                  <h3 className="section-title" style={{ fontSize: '0.8rem', color: 'var(--accent)', borderColor: 'var(--border-subtle)', paddingBottom: '8px', marginBottom: '12px' }}>
                     <Clock size={16} /> Trazabilidad de Tiempo
                   </h3>
                   <div className="trace-item" style={{ marginBottom: '8px' }}>
@@ -239,7 +225,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                   {canEditRetroactive ? (
                     <>
                       <div className="form-group" style={{ marginBottom: '10px' }}>
-                        <label style={{ fontSize: '0.65rem', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px', display: 'block' }}>
+                        <label style={{ fontSize: '0.65rem', color: 'var(--tone-warning-text)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px', display: 'block' }}>
                           Fecha Asignación (Editable):
                         </label>
                         <input
@@ -249,22 +235,21 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                           className="glass-input"
                           style={{
                             width: '100%',
-                            background: 'rgba(245,158,11,0.05)',
-                            border: '1px solid rgba(245,158,11,0.4)',
+                            background: 'var(--tone-warning-bg)',
+                            border: '1px solid var(--tone-warning-border)',
                             borderRadius: '8px',
-                            color: '#f59e0b',
+                            color: 'var(--tone-warning-text)',
                             fontFamily: 'var(--font)',
                             fontSize: '0.85rem',
                             fontWeight: 700,
                             padding: '8px 12px',
                             boxSizing: 'border-box',
-                            outline: 'none',
                             cursor: 'pointer'
                           }}
                         />
                       </div>
                       <div className="form-group" style={{ marginBottom: '12px' }}>
-                        <label style={{ fontSize: '0.65rem', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px', display: 'block' }}>
+                        <label style={{ fontSize: '0.65rem', color: 'var(--tone-warning-text)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px', display: 'block' }}>
                           Hora Asignación (Editable):
                         </label>
                         <input
@@ -274,16 +259,15 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                           className="glass-input"
                           style={{
                             width: '100%',
-                            background: 'rgba(245,158,11,0.05)',
-                            border: '1px solid rgba(245,158,11,0.4)',
+                            background: 'var(--tone-warning-bg)',
+                            border: '1px solid var(--tone-warning-border)',
                             borderRadius: '8px',
-                            color: '#f59e0b',
+                            color: 'var(--tone-warning-text)',
                             fontFamily: 'var(--font)',
                             fontSize: '0.85rem',
                             fontWeight: 700,
                             padding: '8px 12px',
                             boxSizing: 'border-box',
-                            outline: 'none',
                             cursor: 'pointer'
                           }}
                         />
@@ -297,17 +281,17 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                   )}
                   <div className="trace-item highlight" style={{ 
                     marginBottom: '8px', 
-                    background: assignTime < requestTime ? 'rgba(239,68,68,0.05)' : 'rgba(0,212,255,0.05)', 
-                    padding: '8px', 
+                    background: assignTime < requestTime ? 'var(--tone-danger-bg)' : 'var(--tone-info-bg)', 
+                    padding: '10px', 
                     borderRadius: '8px', 
-                    border: assignTime < requestTime ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(0,212,255,0.2)' 
+                    border: assignTime < requestTime ? '1px solid var(--tone-danger-border)' : '1px solid var(--tone-info-border)' 
                   }}>
-                    <span className="label" style={{ fontSize: '0.65rem', color: assignTime < requestTime ? '#ef4444' : 'var(--accent-color)' }}>Tiempo Total de Espera:</span>
-                    <span className="value" style={{ fontSize: '1.2rem', color: assignTime < requestTime ? '#ef4444' : 'var(--accent-color)' }}>
+                    <span className="label" style={{ fontSize: '0.65rem', color: assignTime < requestTime ? 'var(--tone-danger-text)' : 'var(--tone-info-text)' }}>Tiempo Total de Espera:</span>
+                    <span className="value" style={{ fontSize: '1.2rem', color: assignTime < requestTime ? 'var(--tone-danger-text)' : 'var(--tone-info-text)', fontVariantNumeric: 'tabular-nums' }}>
                       {assignTime < requestTime ? 'Inválido (menor a solicitud)' : `${waitHours}h ${waitMinutes % 60}m`}
                     </span>
                   </div>
-                  <div className="trace-item" style={{ marginTop: '12px', borderTop: '1px solid var(--glass-border)', paddingTop: '12px' }}>
+                  <div className="trace-item" style={{ marginTop: '12px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
                     <span className="label" style={{ fontSize: '0.65rem' }}>Destino de Asignación:</span>
                     <span className="value" style={{ fontSize: '0.9rem', fontWeight: 700 }}>Hab. {bed.roomId} — Cama {bed.id || bed.bedId}</span>
                   </div>
@@ -384,7 +368,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                               ? 'No ✅' 
                               : 'No especificado'
                       } 
-                      color={patient.aislamiento === true || (Array.isArray(patient.aislamiento) && patient.aislamiento.some(a => a !== 'Sin Precauciones')) ? '#ef4444' : ''} 
+                      color={patient.aislamiento === true || (Array.isArray(patient.aislamiento) && patient.aislamiento.some(a => a !== 'Sin Precauciones')) ? 'var(--tone-danger-text)' : ''} 
                     />
                   </div>
                   
@@ -393,7 +377,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                       <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '8px', fontWeight: 700, letterSpacing: '0.05em' }}>Signos Vitales</div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
                         {vitalSigns.map((v, i) => (
-                          <div key={i} style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                          <div key={i} style={{ background: 'var(--surface-inset)', padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                             <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)' }}>{v.label}</div>
                             <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>{v.val} <span style={{ fontSize: '0.6rem', fontWeight: 400 }}>{v.unit}</span></div>
                           </div>
@@ -460,7 +444,7 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
                            <span className="value" style={{ fontSize: '1.8rem', fontWeight: 800 }}>{limitDays} Días</span>
                          </div>
                        </div>
-                       <div className="projection-meta" style={{ marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '2px', opacity: 0.9 }}>
+                       <div className="projection-meta" style={{ marginTop: '8px', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '2px', opacity: 0.9 }}>
                          <span style={{ fontSize: '0.62rem', textTransform: 'uppercase' }}>Promedio días de estada Hospital de Villarrica</span>
                          <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{projectedDays} días <span style={{ fontSize: '0.7rem', fontWeight: 400 }}>(histórico)</span></span>
                        </div>
@@ -473,16 +457,13 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
           </div>
 
           {/* Modal Actions */}
-          <div className="modal-actions" style={{ background: 'var(--panel-bg)', borderTop: '1px solid var(--glass-border)', padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '12px', margin: 0 }}>
+          <div className="modal-actions" style={{ background: 'var(--surface-modal-header)', borderTop: '1px solid var(--border-subtle)', padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: '12px', margin: 0 }}>
             <button 
               type="button" 
               className="glass-button" 
               onClick={onClose} 
               disabled={isSaving}
               style={{ 
-                background: '#4c1d95', 
-                color: '#fff', 
-                border: 'none', 
                 opacity: isSaving ? 0.5 : 1, 
                 cursor: isSaving ? 'not-allowed' : 'pointer' 
               }}
@@ -494,9 +475,6 @@ export default function AssignmentModal({ patient, bed, user, onConfirm, onClose
               className="glass-button primary" 
               disabled={isSaving}
               style={{ 
-                background: '#0891b2', 
-                color: '#fff', 
-                border: 'none', 
                 opacity: isSaving ? 0.6 : 1, 
                 cursor: isSaving ? 'not-allowed' : 'pointer' 
               }}

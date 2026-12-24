@@ -252,7 +252,9 @@ export function useBedsCollection(options = {}) {
               JSON.stringify(prevBed.especialidadTratante) !== JSON.stringify(bed.especialidadTratante) ||
               JSON.stringify(prevBed.aislamiento) !== JSON.stringify(bed.aislamiento) ||
               JSON.stringify(prevBed.interconsultas) !== JSON.stringify(bed.interconsultas) ||
-              JSON.stringify(prevBed.evolutions) !== JSON.stringify(bed.evolutions);
+              JSON.stringify(prevBed.evolutions) !== JSON.stringify(bed.evolutions) ||
+              JSON.stringify(prevBed.movimientosIntermedios) !== JSON.stringify(bed.movimientosIntermedios) ||
+              JSON.stringify(prevBed.notasIntermedias) !== JSON.stringify(bed.notasIntermedias);
 
             if (hasChanged) {
               const {

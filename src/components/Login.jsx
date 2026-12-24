@@ -68,6 +68,7 @@ const Login = ({ onLogin }) => {
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="form-group">
+              <label htmlFor="username" className="visually-hidden">Usuario</label>
               <div className="input-wrapper">
                 <input
                   type="text"
@@ -78,11 +79,12 @@ const Login = ({ onLogin }) => {
                   required
                   autoComplete="username"
                 />
-                <User size={18} className="input-icon" />
+                <User size={18} className="input-icon" aria-hidden="true" />
               </div>
             </div>
 
             <div className="form-group">
+              <label htmlFor="password" className="visually-hidden">Contraseña</label>
               <div className="input-wrapper">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -97,21 +99,22 @@ const Login = ({ onLogin }) => {
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
             <div className="form-options">
               <label className="remember-me">
-                <input type="checkbox" />
-                <span className="checkmark"></span>
+                <input type="checkbox" className="visually-hidden" />
+                <span className="checkmark" aria-hidden="true"></span>
                 Recordarme
               </label>
             </div>
 
-            {error && <div className="login-error">{error}</div>}
+            {error && <div className="login-error" role="alert">{error}</div>}
 
             <button 
               type="submit" 

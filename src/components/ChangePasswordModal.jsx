@@ -27,10 +27,10 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
     if (/[0-9]/.test(pwd)) score++;
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
 
-    if (score <= 1) return { level: 1, label: 'Débil', color: '#ef4444' };
-    if (score <= 2) return { level: 2, label: 'Regular', color: '#f59e0b' };
-    if (score <= 3) return { level: 3, label: 'Buena', color: '#3b82f6' };
-    return { level: 4, label: 'Fuerte', color: '#22c55e' };
+    if (score <= 1) return { level: 1, label: 'Débil', color: 'var(--tone-danger-text)' };
+    if (score <= 2) return { level: 2, label: 'Regular', color: 'var(--tone-warning-text)' };
+    if (score <= 3) return { level: 3, label: 'Buena', color: 'var(--tone-info-text)' };
+    return { level: 4, label: 'Fuerte', color: 'var(--tone-success-text)' };
   };
 
   const strength = passwordStrength(newPassword);
@@ -78,7 +78,7 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
         await reauthenticateWithCredential(auth.currentUser, credential);
       } catch (authErr) {
         if (
-          authErr.code === 'auth/wrong-password' || 
+          authErr.code === 'auth/wrong-password' ||
           authErr.code === 'auth/invalid-credential'
         ) {
           setError('La contraseña actual es incorrecta.');
@@ -157,13 +157,14 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: 'rgba(34, 197, 94, 0.15)',
+              background: 'var(--tone-success-bg)',
+              border: '1px solid var(--tone-success-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               animation: 'fadeIn 0.3s ease'
             }}>
-              <Check size={32} color="#22c55e" />
+              <Check size={32} color="var(--tone-success-text)" />
             </div>
             <p style={{ fontWeight: 600, fontSize: '1.1rem' }}>¡Contraseña actualizada!</p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', textAlign: 'center' }}>
@@ -172,9 +173,9 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '20px 24px 24px' }}>
-            <p style={{ 
-              fontSize: '0.82rem', 
-              color: 'var(--text-secondary)', 
+            <p style={{
+              fontSize: '0.82rem',
+              color: 'var(--text-secondary)',
               margin: '0 0 4px 0',
               lineHeight: '1.5'
             }}>
@@ -266,7 +267,7 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
                         flex: 1,
                         height: '3px',
                         borderRadius: '2px',
-                        background: i <= strength.level ? strength.color : 'rgba(255,255,255,0.1)',
+                        background: i <= strength.level ? strength.color : 'var(--border-subtle)',
                         transition: 'background 0.3s ease'
                       }} />
                     ))}
@@ -292,10 +293,10 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
                   placeholder="Repite tu nueva contraseña"
                   required
                   autoComplete="new-password"
-                  style={{ 
-                    paddingRight: '40px', 
+                  style={{
+                    paddingRight: '40px',
                     width: '100%',
-                    borderColor: confirmPassword && confirmPassword !== newPassword ? '#ef4444' : undefined 
+                    borderColor: confirmPassword && confirmPassword !== newPassword ? 'var(--tone-danger-text)' : undefined
                   }}
                 />
                 <button
@@ -318,7 +319,7 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
                 </button>
               </div>
               {confirmPassword && confirmPassword !== newPassword && (
-                <span style={{ fontSize: '0.72rem', color: '#ef4444', marginTop: '4px', display: 'block' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--tone-danger-text)', marginTop: '4px', display: 'block' }}>
                   Las contraseñas no coinciden
                 </span>
               )}
@@ -331,11 +332,11 @@ const ChangePasswordModal = ({ currentUser, onClose, notify }) => {
                 alignItems: 'center',
                 gap: '8px',
                 padding: '10px 14px',
-                background: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
+                background: 'var(--tone-danger-bg)',
+                border: '1px solid var(--tone-danger-border)',
                 borderRadius: '8px',
                 fontSize: '0.8rem',
-                color: '#ef4444'
+                color: 'var(--tone-danger-text)'
               }}>
                 <AlertTriangle size={16} />
                 {error}

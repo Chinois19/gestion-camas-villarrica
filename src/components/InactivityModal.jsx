@@ -23,37 +23,31 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
 
   return (
     <div
+      className="modal-overlay"
       style={{
-        position: 'fixed',
-        inset: 0,
         zIndex: 99999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(3, 7, 18, 0.82)',
-        backdropFilter: 'blur(8px)',
-        padding: '16px',
-        animation: 'fadeIn 0.25s ease-out'
+        padding: '16px'
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="inactivity-title"
+        className="modal-content glass-panel"
         style={{
           width: '100%',
-          maxWidth: '520px',
-          background: 'linear-gradient(145deg, rgba(30, 27, 75, 0.95), rgba(15, 23, 42, 0.98))',
+          maxWidth: '500px',
+          background: 'var(--surface-modal)',
           borderRadius: '20px',
-          border: '2px solid rgba(245, 158, 11, 0.6)',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 40px rgba(245, 158, 11, 0.25)',
+          border: '1.5px solid var(--tone-warning-border)',
+          boxShadow: 'var(--shadow-high)',
           overflow: 'hidden',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           textAlign: 'center',
-          padding: '32px 28px',
           position: 'relative'
         }}
       >
+        <div style={{ padding: '32px 28px', position: 'relative' }}>
         {/* Barra de progreso de advertencia superior */}
         <div
           style={{
@@ -61,36 +55,35 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
             top: 0,
             left: 0,
             right: 0,
-            height: '6px',
-            backgroundColor: 'rgba(255, 255, 255, 0.1)'
+            height: '5px',
+            backgroundColor: 'var(--surface-inset)'
           }}
         >
           <div
             style={{
               height: '100%',
               width: `${percent}%`,
-              backgroundColor: percent < 30 ? '#ef4444' : '#f59e0b',
+              backgroundColor: percent < 30 ? 'var(--tone-danger-text)' : 'var(--tone-warning-text)',
               transition: 'width 1s linear, background-color 0.5s ease'
             }}
           />
         </div>
 
-        {/* Icono animado */}
+        {/* Icono */}
         <div
           style={{
-            width: '72px',
-            height: '72px',
+            width: '68px',
+            height: '68px',
             margin: '0 auto 16px',
             borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.05) 70%)',
+            background: percent < 30 ? 'var(--tone-danger-bg)' : 'var(--tone-warning-bg)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            border: '2px solid rgba(245, 158, 11, 0.5)',
-            boxShadow: '0 0 24px rgba(245, 158, 11, 0.35)'
+            border: `2px solid ${percent < 30 ? 'var(--tone-danger-border)' : 'var(--tone-warning-border)'}`
           }}
         >
-          <Clock size={36} color="#f59e0b" style={{ animation: 'pulse 1.5s infinite' }} />
+          <Clock size={34} color={percent < 30 ? 'var(--tone-danger-text)' : 'var(--tone-warning-text)'} />
         </div>
 
         {/* Título */}
@@ -101,7 +94,7 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
             fontWeight: 800,
             margin: '0 0 8px',
             letterSpacing: '-0.02em',
-            color: '#ffffff',
+            color: 'var(--text-primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -115,7 +108,7 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
         <p
           style={{
             fontSize: '0.92rem',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             margin: '0 0 20px',
             lineHeight: 1.5
           }}
@@ -131,10 +124,9 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
             justifyContent: 'center',
             padding: '12px 32px',
             borderRadius: '16px',
-            background: percent < 30 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.12)',
-            border: `1.5px solid ${percent < 30 ? 'rgba(239, 68, 68, 0.5)' : 'rgba(245, 158, 11, 0.4)'}`,
-            marginBottom: '24px',
-            boxShadow: percent < 30 ? '0 0 20px rgba(239, 68, 68, 0.25)' : '0 0 20px rgba(245, 158, 11, 0.15)'
+            background: percent < 30 ? 'var(--tone-danger-bg)' : 'var(--tone-warning-bg)',
+            border: `1.5px solid ${percent < 30 ? 'var(--tone-danger-border)' : 'var(--tone-warning-border)'}`,
+            marginBottom: '24px'
           }}
         >
           <span
@@ -143,7 +135,8 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
               fontSize: '2.5rem',
               fontWeight: 800,
               letterSpacing: '2px',
-              color: percent < 30 ? '#ef4444' : '#f59e0b'
+              fontVariantNumeric: 'tabular-nums',
+              color: percent < 30 ? 'var(--tone-danger-text)' : 'var(--tone-warning-text)'
             }}
           >
             {formattedTime}
@@ -151,35 +144,18 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
         </div>
 
         {/* Botones de acción */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <button
             type="button"
             onClick={onKeepAlive}
             autoFocus
+            className="glass-button primary"
             style={{
               width: '100%',
-              padding: '14px 20px',
-              fontSize: '1.05rem',
+              padding: '13px 20px',
+              fontSize: '1rem',
               fontWeight: 700,
-              color: '#ffffff',
-              background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-              border: 'none',
-              borderRadius: '12px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '10px',
-              boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.5)',
-              transition: 'transform 0.15s ease, box-shadow 0.15s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-1px)';
-              e.currentTarget.style.boxShadow = '0 14px 28px -5px rgba(37, 99, 235, 0.65)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(37, 99, 235, 0.5)';
+              borderRadius: '12px'
             }}
           >
             <span>Continuar Trabajando</span>
@@ -189,31 +165,16 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
           <button
             type="button"
             onClick={onLogout}
+            className="glass-button"
             style={{
               width: '100%',
               padding: '10px 16px',
               fontSize: '0.85rem',
               fontWeight: 600,
-              color: '#94a3b8',
-              background: 'transparent',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '10px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              transition: 'background-color 0.2s, color 0.2s'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
-              e.currentTarget.style.color = '#ef4444';
-              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = '#94a3b8';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+              color: 'var(--tone-danger-text)',
+              borderColor: 'var(--tone-danger-border)',
+              background: 'var(--tone-danger-bg)',
+              borderRadius: '10px'
             }}
           >
             <LogOut size={15} />
@@ -221,8 +182,9 @@ export default function InactivityModal({ secondsRemaining, onKeepAlive, onLogou
           </button>
         </div>
 
-        <div style={{ marginTop: '16px', fontSize: '0.72rem', color: '#64748b' }}>
-          Tip: Presiona <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', color: '#cbd5e1' }}>Espacio</kbd> o <kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px', color: '#cbd5e1' }}>Enter</kbd> para mantener la sesión.
+        <div style={{ marginTop: '16px', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+          Tip: Presiona <kbd style={{ padding: '2px 6px', background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '4px', color: 'var(--text-primary)' }}>Espacio</kbd> o <kbd style={{ padding: '2px 6px', background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '4px', color: 'var(--text-primary)' }}>Enter</kbd> para mantener la sesión.
+        </div>
         </div>
       </div>
     </div>

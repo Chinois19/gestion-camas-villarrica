@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
 
-export default function SearchableSelect({ options, value, onChange, placeholder = 'Seleccionar...' }) {
+export default function SearchableSelect({ options, value, onChange, placeholder = 'Seleccionar...', disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const wrapperRef = useRef(null);
@@ -28,21 +28,22 @@ export default function SearchableSelect({ options, value, onChange, placeholder
     <div ref={wrapperRef} className="searchable-select-wrapper" style={{ position: 'relative', width: '100%' }}>
       <div 
         className="glass-input" 
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-        onClick={() => setIsOpen(!isOpen)}
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.8 : 1 }}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown size={16} style={{ flexShrink: 0 }} />
+        {!disabled && <ChevronDown size={16} style={{ flexShrink: 0 }} />}
       </div>
 
-      {isOpen && (
+      {!disabled && isOpen && (
         <div className="glass-panel" style={{ 
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 9999, 
           marginTop: '4px', padding: '8px', maxHeight: '250px', overflowY: 'auto',
-          backgroundColor: 'var(--bg-color)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+          backgroundColor: 'var(--surface-popover)',
+          border: '1px solid var(--border-light)',
+          boxShadow: 'var(--shadow-high)'
         }}>
           <div style={{ position: 'relative', marginBottom: '8px' }}>
             <Search size={14} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
@@ -67,15 +68,16 @@ export default function SearchableSelect({ options, value, onChange, placeholder
                   setSearchTerm('');
                 }}
                 style={{ 
-                  padding: '8px', 
+                  padding: '8px 10px', 
                   cursor: 'pointer', 
-                  borderRadius: '4px',
-                  background: value === opt.value ? 'rgba(0, 240, 255, 0.1)' : 'transparent',
-                  color: value === opt.value ? 'var(--accent-color)' : 'var(--text-primary)',
+                  borderRadius: '6px',
+                  background: value === opt.value ? 'var(--accent-dim)' : 'transparent',
+                  color: value === opt.value ? 'var(--accent)' : 'var(--text-primary)',
+                  fontWeight: value === opt.value ? 600 : 400,
                   fontSize: '0.85rem'
                 }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(255, 255, 255, 0.05)'}
-                onMouseLeave={(e) => e.target.style.background = value === opt.value ? 'rgba(0, 240, 255, 0.1)' : 'transparent'}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface-hover)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = value === opt.value ? 'var(--accent-dim)' : 'transparent'}
               >
                 {opt.label}
               </div>

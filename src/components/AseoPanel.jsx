@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Sparkles, Clock, Search, CheckCircle, MapPin, User } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
+import { getPermissions } from '../utils/permissions';
 
 export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
+  const perms = getPermissions(userRole);
+  const canFinishCleaning = perms.finish_cleaning;
+  const isMinimalPrivacy = perms.dataLevel === 'minimal';
   const [now, setNow] = useState(new Date());
   const [searchTerm, setSearchTerm] = useState('');
   const [timeFilter, setTimeFilter] = useState(null);
@@ -88,14 +92,14 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
       <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="avatar" style={{ background: 'var(--panel-bg)', color: '#f59e0b', border: '1px solid #f59e0b' }}>
+            <div className="avatar" style={{ background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)' }}>
               <Sparkles size={24} />
             </div>
             <div>
-              <h2 className="text-gradient" style={{ background: 'linear-gradient(135deg,#f59e0b,#fde68a)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.5rem', fontWeight: 700 }}>
+              <h2 style={{ color: 'var(--text-primary)', fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>
                 Panel de Aseo — Camas Pendientes
               </h2>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
                 {filtered.length} cama{filtered.length !== 1 ? 's' : ''} en aseo · Ordenadas de la más atrasada a la más reciente
               </p>
             </div>
@@ -116,11 +120,11 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
         <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
           <div 
             onClick={() => setTimeFilter(null)}
-            style={{ flexShrink: 0, background: !timeFilter ? 'var(--panel-bg)' : 'var(--inset-bg)', border: !timeFilter ? '2px solid #f59e0b' : '1px solid var(--border-light)', borderRadius: '12px', padding: '16px', textAlign: 'center', minWidth: '150px', cursor: 'pointer', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#f59e0b', lineHeight: 1 }}>{cleaningBeds.length}</div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '4px' }}>PENDIENTES</div>
+            style={{ flexShrink: 0, background: !timeFilter ? 'var(--tone-warning-bg)' : 'var(--surface-inset)', border: !timeFilter ? '2px solid var(--tone-warning-border)' : '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px', textAlign: 'center', minWidth: '150px', cursor: 'pointer', transition: 'all 0.16s ease', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--tone-warning-text)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{cleaningBeds.length}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '4px', fontWeight: 700 }}>PENDIENTES</div>
           </div>
-          <div style={{ flex: 1, background: 'var(--inset-bg)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '16px' }}>
+          <div style={{ flex: 1, background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px', textAlign: 'center', fontWeight: 600 }}>Desglose por Tiempo de Espera</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(70px, 1fr))', gap: '10px' }}>
                {breakdownData.map(({ label, count }) => {
@@ -130,16 +134,15 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
                      key={label} 
                      onClick={() => setTimeFilter(isSelected ? null : label)}
                      style={{ 
-                       background: isSelected ? 'rgba(14, 165, 233, 0.1)' : 'var(--panel-bg)', 
+                       background: isSelected ? 'var(--tone-info-bg)' : 'var(--surface-card)', 
                        borderRadius: '8px', 
                        padding: '12px 8px', 
                        textAlign: 'center', 
-                       border: isSelected ? '2px solid #0ea5e9' : '1px solid var(--border-light)',
+                       border: isSelected ? '2px solid var(--tone-info-border)' : '1px solid var(--border-subtle)',
                        cursor: 'pointer',
-                       transition: 'all 0.2s ease',
-                       outline: 'none'
+                       transition: 'all 0.16s ease'
                      }}>
-                     <div style={{ fontSize: '1.4rem', fontWeight: 700, color: count > 0 ? (isSelected ? '#0ea5e9' : 'var(--text-primary)') : 'var(--text-secondary)', lineHeight: 1 }}>{count}</div>
+                     <div style={{ fontSize: '1.4rem', fontWeight: 700, color: count > 0 ? (isSelected ? 'var(--tone-info-text)' : 'var(--text-primary)') : 'var(--text-muted)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{count}</div>
                      <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', marginTop: '6px' }}>{label}</div>
                    </button>
                  );
@@ -177,7 +180,7 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
                 {/* Room info */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
                   <div style={{ display: 'flex', gap: '12px' }}>
-                    <div className="avatar" style={{ background: 'var(--panel-bg)', color: '#0ea5e9', border: '1px solid #0ea5e9', width: '40px', height: '40px' }}>
+                    <div className="avatar" style={{ background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)', width: '40px', height: '40px' }}>
                       <Sparkles size={18} />
                     </div>
                     <div>
@@ -192,7 +195,7 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
                   
                   <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Tiempo en espera</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#0ea5e9', fontWeight: 800, fontSize: '1.4rem', background: 'rgba(14, 165, 233, 0.1)', padding: '6px 14px', borderRadius: '8px', border: '1px solid rgba(14, 165, 233, 0.2)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--tone-info-text)', fontWeight: 800, fontSize: '1.4rem', background: 'var(--tone-info-bg)', padding: '6px 14px', borderRadius: '8px', border: '1px solid var(--tone-info-border)', fontVariantNumeric: 'tabular-nums' }}>
                       <Clock size={18} />
                       {wait.text}
                     </div>
@@ -200,14 +203,14 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
                 </div>
 
                 {/* Discharge info */}
-                {bed.lastDischarge && (
-                  <div style={{ background: 'var(--inset-bg)', borderRadius: '10px', padding: '12px 16px', marginBottom: '20px', fontSize: '0.8rem', border: '1px solid var(--border-light)', boxShadow: 'var(--shadow-inset)' }}>
+                {bed.lastDischarge && !isMinimalPrivacy && (
+                  <div style={{ background: 'var(--surface-inset)', borderRadius: '10px', padding: '12px 16px', marginBottom: '20px', fontSize: '0.8rem', border: '1px solid var(--border-subtle)' }}>
                     <div style={{ display: 'flex', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
                       <User size={14} style={{ color: 'var(--text-secondary)' }} />
                       <strong style={{ color: 'var(--text-primary)' }}>{bed.lastDischarge.patientName}</strong>
                     </div>
                     <div style={{ color: 'var(--text-secondary)' }}>Destino: <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{bed.lastDischarge.destino}</span></div>
-                    {bed.lastDischarge.observaciones && (
+                    {perms.view_bed_clinical_card && bed.lastDischarge.observaciones && (
                       <div style={{ marginTop: '6px', color: 'var(--text-secondary)' }}>Obs: {bed.lastDischarge.observaciones}</div>
                     )}
                   </div>
@@ -215,10 +218,10 @@ export default function AseoPanel({ bedsData, onFinishCleaning, userRole }) {
 
                 {/* Action */}
                 <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'flex-end' }}>
-                  {userRole !== 'visor' ? (
+                  {canFinishCleaning ? (
                     <button
-                      className="glass-button primary"
-                      style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--panel-bg)', borderColor: '#22c55e', color: '#22c55e' }}
+                      className="glass-button"
+                      style={{ padding: '8px 16px', fontSize: '0.85rem', background: 'var(--tone-success-bg)', borderColor: 'var(--tone-success-border)', color: 'var(--tone-success-text)' }}
                       onClick={() => onFinishCleaning(bed.roomId, bed.id)}
                     >
                       <CheckCircle size={16} /> Finalizar Aseo

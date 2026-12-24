@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
-import { Clock, TrendingUp, User, ArrowRight, AlertCircle, CheckCircle, Filter, LogOut, Stethoscope } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Clock, User, AlertCircle, CheckCircle, ArrowRightLeft, Stethoscope, ChevronDown, X } from 'lucide-react';
 import { useDraggable } from '@dnd-kit/core';
 import { SERVICIOS_SOLICITANTES, ESPECIALIDADES } from '../data/formData';
 import cie10Data from '../data/cie10.json';
 import { matchesSearch } from '../utils/search';
 import { formatAgeDetailed } from '../utils/age';
+import { INTERMEDIATE_SECTORS } from '../utils/postDischargeService';
+import { getPermissions } from '../utils/permissions';
 
 const calculateWaitTime = (requestedAt) => {
   const diff = Date.now() - new Date(requestedAt).getTime();
@@ -23,21 +25,31 @@ const getTierClass = (totalHours) => {
   return 'tier-standard';
 };
 
-function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewDetails, onEditPatient, onDischargeWaiting, onRequestIC, isVisor }) {
+function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewPatient, onEditPatient, onDischargeWaiting, onRequestIC, perms }) {
+  const canAssign = perms.assign_bed_deis;
+  const canEdit = perms.edit_waiting_patient;
+  const canViewDetail = perms.open_waiting_detail;
+  const canMovEgreso = perms.discharge_waiting_list || perms.move_waiting_to_intermediate;
+  const canRequestIC = perms.request_ic_waiting;
+
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `patient-${patient.id}`,
     data: { patient },
-    disabled: isVisor
+    disabled: !canAssign
   });
 
   const handleCardClick = (e) => {
     e.stopPropagation();
-    if (onSelect) onSelect(patient);
+    if (canAssign && onSelect) onSelect(patient);
   };
 
   const handleCardDoubleClick = (e) => {
     e.stopPropagation();
-    if (!isVisor && onEditPatient) onEditPatient(patient);
+    if (canEdit && onEditPatient) {
+      onEditPatient(patient);
+    } else if (canViewDetail && onViewPatient) {
+      onViewPatient(patient);
+    }
   };
 
   const tierClass = getTierClass(waitTime.totalHours);
@@ -45,11 +57,14 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
     transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
   } : undefined;
 
+  const intermediate = patient.ubicacionIntermedia || null;
+  const isSaip = intermediate?.sector === INTERMEDIATE_SECTORS.SAIP;
+
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
-      {...listeners} 
+    <article
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
       {...attributes}
       onClick={handleCardClick}
       onDoubleClick={handleCardDoubleClick}
@@ -60,12 +75,23 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
           <Clock size={14} />
           <span>{formatTime(waitTime)}</span>
         </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <div className={`priority-badge p-${patient.priority}`}>
             P{patient.priority}
           </div>
         </div>
       </div>
+
+      {/* Distinción de ubicación intermedia física (SAIP / Pabellón-Recuperación) sin perder espera DEIS */}
+      {intermediate && (
+        <div
+          className={`wl-intermediate-badge ${isSaip ? 'is-saip' : 'is-pabellon'}`}
+          title={`Paciente esperando cama DEIS desde ${intermediate.unitLabel} (Piso 2 · No DEIS)`}
+        >
+          <span>{isSaip ? '🩺' : '🏥'}</span>
+          <span>{intermediate.unitLabel} · En espera sin cama DEIS</span>
+        </div>
+      )}
 
       <div className="waiting-card-body">
         <div className="patient-main">
@@ -75,8 +101,8 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
           <div className="patient-info-mini">
             <span className="p-name" style={{ marginRight: '4px' }}>{patient.name}</span>
             {patient.nombreSocial && (
-              <div style={{ fontSize: '0.72rem', color: 'var(--accent-color, #00d4ff)', fontWeight: 600, marginTop: '1px', marginBottom: '2px', lineHeight: 1.2 }}>
-                <span style={{ opacity: 0.75, fontSize: '0.65rem', textTransform: 'uppercase' }}>N. Social: </span>{patient.nombreSocial}
+              <div style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 600, marginTop: '1px', marginBottom: '2px', lineHeight: 1.2 }}>
+                <span style={{ opacity: 0.78, fontSize: '0.65rem', textTransform: 'uppercase' }}>N. Social: </span>{patient.nombreSocial}
               </div>
             )}
             <span className="p-age">{formatAgeDetailed(patient.fechaNacimiento, patient.age)} • {patient.origin}</span>
@@ -86,14 +112,14 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
         <div className="diagnosis-box">
           <p className="diagnosis-text">{patient.dxPrincipal || (Array.isArray(patient.diagnosis) ? patient.diagnosis.join(' • ') : patient.diagnosis)}</p>
           {patient.especialidadTratante && (
-            <p className="diagnosis-text" style={{ marginTop: '4px', color: '#00d4ff', fontSize: '0.7rem', fontWeight: 600 }}>
+            <p className="diagnosis-text" style={{ marginTop: '4px', color: 'var(--tone-info-text)', fontSize: '0.7rem', fontWeight: 600 }}>
               Tratante: {Array.isArray(patient.especialidadTratante) ? patient.especialidadTratante.join(' • ') : String(patient.especialidadTratante)}
             </p>
           )}
         </div>
 
         {(patient.dxCie10 || (patient.secondaryCodes && patient.secondaryCodes.length > 0)) && (
-          <div style={{ fontSize: '0.65rem', color: '#f59e0b', fontWeight: 600, lineHeight: 1.3, marginBottom: '4px' }}>
+          <div style={{ fontSize: '0.65rem', color: 'var(--tone-warning-text)', fontWeight: 600, lineHeight: 1.3, marginBottom: '4px' }}>
             {[patient.dxCie10, ...(patient.secondaryCodes || [])].filter(Boolean).map(code => {
               const item = cie10Data.find(c => c.code === code);
               return item ? `${code} - ${item.desc}` : code;
@@ -102,7 +128,6 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
         )}
 
         {(() => {
-          // Solo mostrar badge si hay precauciones REALES (excluye valores legacy)
           const aislamientos = Array.isArray(patient.aislamiento)
             ? patient.aislamiento.filter(a => a && a !== 'Sin Precauciones' && a !== 'Requiere Aislamiento')
             : (patient.aislamiento && patient.aislamiento !== 'Sin Precauciones' && patient.aislamiento !== 'Requiere Aislamiento' ? [patient.aislamiento] : []);
@@ -116,18 +141,18 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
                 const isProtector = a === 'Aislamiento protector';
                 let bg, color, borderColor;
                 if (isContact || isGotitas || isAereo) {
-                  bg = 'rgba(245,158,11,0.18)'; color = '#f59e0b'; borderColor = 'rgba(245,158,11,0.5)';
+                  bg = 'var(--tone-warning-bg)'; color = 'var(--tone-warning-text)'; borderColor = 'var(--tone-warning-border)';
                 } else if (isProtector) {
-                  bg = 'rgba(239,68,68,0.18)'; color = '#ef4444'; borderColor = 'rgba(239,68,68,0.5)';
+                  bg = 'var(--tone-danger-bg)'; color = 'var(--tone-danger-text)'; borderColor = 'var(--tone-danger-border)';
                 } else {
-                  bg = 'rgba(100,116,139,0.18)'; color = '#94a3b8'; borderColor = 'rgba(100,116,139,0.4)';
+                  bg = 'var(--tone-neutral-bg)'; color = 'var(--tone-neutral-text)'; borderColor = 'var(--tone-neutral-border)';
                 }
                 return (
                   <span key={idx} style={{
                     background: bg, border: `1px solid ${borderColor}`, borderRadius: '4px',
                     padding: '1px 5px', display: 'inline-flex', alignItems: 'center', gap: '3px'
                   }}>
-                    <span style={{ fontSize: '0.7rem', ...(isProtector ? { filter: 'grayscale(1) sepia(1) saturate(20) hue-rotate(330deg)' } : {}) }}>
+                    <span style={{ fontSize: '0.7rem' }}>
                       {(isContact || isGotitas || isAereo) ? '⚠️' : isProtector ? '🛡️' : 'ℹ️'}
                     </span>
                     <span style={{ fontSize: '0.6rem', color, fontWeight: 800, textTransform: 'uppercase' }}>{a}</span>
@@ -143,45 +168,79 @@ function DraggablePatientCard({ patient, waitTime, isSelected, onSelect, onViewD
             <span className="label">Requerido:</span>
             <span className="value">{patient.bedTypeRequired}</span>
           </div>
-          {!isVisor && (
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button 
-                className="glass-button secondary" 
-                style={{ padding: '4px 8px', fontSize: '0.75rem', position: 'relative', zIndex: 10, display: 'flex', alignItems: 'center', gap: '4px' }} 
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); if (onDischargeWaiting) onDischargeWaiting(patient); }}
-              >
-                <LogOut size={12} /> Dar Alta
-              </button>
-              <button 
-                className="glass-button primary" 
-                style={{ padding: '4px 8px', fontSize: '0.75rem', position: 'relative', zIndex: 10, background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7', border: '1px solid rgba(168, 85, 247, 0.4)', display: 'flex', alignItems: 'center', gap: '4px' }} 
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); if (onRequestIC) onRequestIC(patient); }}
-                title="Interconsulta"
-              >
-                <Stethoscope size={12} /> IC
-              </button>
-              <button 
-                className="glass-button primary" 
-                style={{ padding: '4px 8px', fontSize: '0.75rem', position: 'relative', zIndex: 10, background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.4)' }} 
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); if (onEditPatient) onEditPatient(patient); }}
-              >
-                Editar
-              </button>
+          {(canMovEgreso || canRequestIC || canEdit || canViewDetail) && (
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {canMovEgreso && (
+                <button
+                  type="button"
+                  className="glass-button secondary"
+                  style={{ padding: '4px 8px', fontSize: '0.72rem', position: 'relative', zIndex: 10, display: 'flex', alignItems: 'center', gap: '4px' }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); if (onDischargeWaiting) onDischargeWaiting(patient); }}
+                  title="Registrar movimiento intermedio (SAIP / Pabellón-Recuperación) o Egreso de lista de espera"
+                >
+                  <ArrowRightLeft size={12} /> Mov. / Egreso
+                </button>
+              )}
+              {canRequestIC && (
+                <button
+                  type="button"
+                  className="glass-button"
+                  style={{ padding: '4px 8px', fontSize: '0.72rem', position: 'relative', zIndex: 10, background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-text)', borderColor: 'var(--tone-violet-border)', display: 'flex', alignItems: 'center', gap: '4px' }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); if (onRequestIC) onRequestIC(patient); }}
+                  title="Interconsulta"
+                >
+                  <Stethoscope size={12} /> IC
+                </button>
+              )}
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="glass-button"
+                  style={{ padding: '4px 8px', fontSize: '0.72rem', position: 'relative', zIndex: 10, background: 'var(--accent-dim)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); if (onEditPatient) onEditPatient(patient); }}
+                >
+                  Editar
+                </button>
+              ) : canViewDetail ? (
+                <button
+                  type="button"
+                  className="glass-button"
+                  style={{ padding: '4px 8px', fontSize: '0.72rem', position: 'relative', zIndex: 10, background: 'var(--surface-inset)', color: 'var(--text-primary)', borderColor: 'var(--border-light)' }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); if (onViewPatient) onViewPatient(patient); }}
+                >
+                  Ver ficha
+                </button>
+              ) : null}
             </div>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
-export default function WaitingList({ patients, onSelectPatient, onViewPatient, selectedPatientId, onEditPatient, onDischargeWaiting, onRequestIC, userRole, searchQuery }) {
+export default function WaitingList({
+  patients,
+  onSelectPatient,
+  selectedPatientId,
+  onViewPatient,
+  onEditPatient,
+  onDischargeWaiting,
+  onRequestIC,
+  userRole,
+  searchQuery
+}) {
   const [timers, setTimers] = useState({});
-  const isVisor = userRole === 'visor';
+  const perms = getPermissions(userRole);
+
+  // Filtros integrados
+  const [locationFilter, setLocationFilter] = useState('todos'); // 'todos' | 'urgencia' | 'SAIP' | 'Pabellón / Recuperación'
   const [activeTier, setActiveTier] = useState('todos'); // 'critical' | 'warning' | 'standard' | 'todos'
+  const [filterReq, setFilterReq] = useState('todos');
   const [filterServicio, setFilterServicio] = useState('todos');
   const [filterEspecialidad, setFilterEspecialidad] = useState('todos');
 
@@ -199,175 +258,296 @@ export default function WaitingList({ patients, onSelectPatient, onViewPatient, 
     return () => clearInterval(interval);
   }, [patients]);
 
-  const stats = patients.reduce((acc, p) => {
-    const wait = timers[p.id] || calculateWaitTime(p.requestedAt);
-    if (wait.totalHours >= 12) acc.critical++;
-    else if (wait.totalHours >= 4) acc.warning++;
-    else acc.standard++;
-    return acc;
-  }, { critical: 0, warning: 0, standard: 0 });
+  // Conteos por ubicación física de espera
+  const locationCounts = useMemo(() => {
+    let urgencia = 0;
+    let saip = 0;
+    let pabellon = 0;
+    patients.forEach(p => {
+      const sec = p.ubicacionIntermedia?.sector;
+      if (sec === INTERMEDIATE_SECTORS.SAIP) saip++;
+      else if (sec === INTERMEDIATE_SECTORS.PABELLON) pabellon++;
+      else urgencia++;
+    });
+    return { total: patients.length, urgencia, saip, pabellon };
+  }, [patients]);
 
-  const filteredPatients = patients.filter(p => {
-    let matchSearch = true;
-    if (searchQuery) {
-      const pStr = [
-        p.name, p.nombreSocial, p.rut, p.diagnosis, p.origin, p.bedTypeRequired,
-        ...(p.especialidadTratante || [])
-      ].filter(Boolean).join(' ');
-      matchSearch = matchesSearch(pStr, searchQuery);
-    }
-    if (!matchSearch) return false;
+  // Conteos por tramo horario
+  const stats = useMemo(() => {
+    return patients.reduce((acc, p) => {
+      const wait = timers[p.id] || calculateWaitTime(p.requestedAt);
+      if (wait.totalHours >= 12) acc.critical++;
+      else if (wait.totalHours >= 4) acc.warning++;
+      else acc.standard++;
+      return acc;
+    }, { critical: 0, warning: 0, standard: 0 });
+  }, [patients, timers]);
 
-    if (filterServicio !== 'todos' && p.origin !== filterServicio) return false;
-    
-    if (filterEspecialidad !== 'todos') {
-      if (!p.especialidadTratante || !p.especialidadTratante.includes(filterEspecialidad)) {
-        return false;
+  // Conteos por cama requerida (chips clicables)
+  const reqStats = useMemo(() => {
+    const map = {};
+    patients.forEach(p => {
+      const key = p.bedTypeRequired || 'Sin definir';
+      map[key] = (map[key] || 0) + 1;
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }, [patients]);
+
+  const filteredPatients = useMemo(() => {
+    return patients.filter(p => {
+      if (searchQuery) {
+        const pStr = [
+          p.name, p.nombreSocial, p.rut, p.diagnosis, p.dxPrincipal, p.origin, p.bedTypeRequired,
+          p.ubicacionIntermedia?.sector, p.ubicacionIntermedia?.unitLabel,
+          ...(Array.isArray(p.especialidadTratante) ? p.especialidadTratante : [p.especialidadTratante])
+        ].filter(Boolean).join(' ');
+        if (!matchesSearch(pStr, searchQuery)) return false;
       }
-    }
 
-    if (activeTier === 'todos') return true;
-    const wait = timers[p.id] || calculateWaitTime(p.requestedAt);
-    const tier = wait.totalHours >= 12 ? 'critical' : wait.totalHours >= 4 ? 'warning' : 'standard';
-    return tier === activeTier;
-  });
+      if (locationFilter === 'urgencia' && p.ubicacionIntermedia?.sector) return false;
+      if (locationFilter === INTERMEDIATE_SECTORS.SAIP && p.ubicacionIntermedia?.sector !== INTERMEDIATE_SECTORS.SAIP) return false;
+      if (locationFilter === INTERMEDIATE_SECTORS.PABELLON && p.ubicacionIntermedia?.sector !== INTERMEDIATE_SECTORS.PABELLON) return false;
 
-  const sortedPatients = [...filteredPatients].sort((a, b) => {
-    const timeA = new Date(a.requestedAt).getTime();
-    const timeB = new Date(b.requestedAt).getTime();
-    return timeA - timeB;
-  });
+      if (filterReq !== 'todos' && (p.bedTypeRequired || 'Sin definir') !== filterReq) return false;
+      if (filterServicio !== 'todos' && p.origin !== filterServicio) return false;
 
-  const totalWaiting = patients.length;
-  
-  const reqStats = patients.reduce((acc, p) => {
-    acc[p.bedTypeRequired] = (acc[p.bedTypeRequired] || 0) + 1;
-    return acc;
-  }, {});
+      if (filterEspecialidad !== 'todos') {
+        const specs = Array.isArray(p.especialidadTratante) ? p.especialidadTratante : [p.especialidadTratante];
+        if (!specs.includes(filterEspecialidad)) return false;
+      }
 
-  const originStats = patients.reduce((acc, p) => {
-    acc[p.origin] = (acc[p.origin] || 0) + 1;
-    return acc;
-  }, {});
+      if (activeTier !== 'todos') {
+        const wait = timers[p.id] || calculateWaitTime(p.requestedAt);
+        const tier = wait.totalHours >= 12 ? 'critical' : wait.totalHours >= 4 ? 'warning' : 'standard';
+        if (tier !== activeTier) return false;
+      }
+
+      return true;
+    });
+  }, [patients, searchQuery, locationFilter, filterReq, filterServicio, filterEspecialidad, activeTier, timers]);
+
+  const sortedPatients = useMemo(() => {
+    return filteredPatients.toSorted((a, b) => {
+      const timeA = new Date(a.requestedAt).getTime();
+      const timeB = new Date(b.requestedAt).getTime();
+      return timeA - timeB;
+    });
+  }, [filteredPatients]);
+
+  const activeFilterCount = [locationFilter, activeTier, filterReq, filterServicio, filterEspecialidad].filter(v => v !== 'todos').length;
+  const hasAdvancedFilter = filterServicio !== 'todos' || filterEspecialidad !== 'todos';
+
+  const handleClearAllFilters = () => {
+    setLocationFilter('todos');
+    setActiveTier('todos');
+    setFilterReq('todos');
+    setFilterServicio('todos');
+    setFilterEspecialidad('todos');
+  };
 
   return (
     <div className="waiting-list-panel">
-      <div className="sidebar-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>Pacientes en Espera ({filteredPatients.length})</span>
-          {activeTier !== 'todos' && (
-            <button 
-              onClick={() => setActiveTier('todos')}
-              style={{ background: 'transparent', border: 'none', color: 'var(--accent-color)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-              title="Limpiar filtro"
-            >
-              <Filter size={14} />
-            </button>
-          )}
+      {/* Cabecera compacta + indicador de filtro activo */}
+      <div className="wl-header">
+        <div className="wl-header-title">
+          <span className="sidebar-title" style={{ margin: 0 }}>Pacientes en Espera</span>
+          <span className="wl-count-pill">
+            {activeFilterCount > 0 ? `${filteredPatients.length} / ${patients.length}` : patients.length}
+          </span>
         </div>
-        <TrendingUp size={16} />
-      </div>
-
-      {/* Resumen General Estadístico (Global) Compacto - SOBRE los filtros */}
-      <div style={{ marginBottom: '16px', background: 'var(--panel-bg)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-light)' }}>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-          Total Espera: <strong style={{ color: '#0ea5e9', fontSize: '0.9rem' }}>{totalWaiting}</strong> pacientes.
-        </div>
-        
-        {totalWaiting > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div>
-              <div style={{ fontSize: '0.6rem', textTransform: 'uppercase', color: 'var(--accent-color)', marginBottom: '4px', fontWeight: 700 }}>Req:</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {Object.entries(reqStats).sort((a,b) => b[1]-a[1]).map(([req, count]) => (
-                  <span key={req} style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', color: 'var(--text-secondary)' }}>
-                    {req}: <strong style={{ color: 'var(--text-primary)' }}>{count}</strong>
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: '0.6rem', textTransform: 'uppercase', color: 'var(--accent-color)', marginBottom: '4px', fontWeight: 700 }}>Desde:</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {Object.entries(originStats).sort((a,b) => b[1]-a[1]).slice(0, 3).map(([orig, count]) => (
-                  <span key={orig} style={{ fontSize: '0.65rem', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: '4px', color: 'var(--text-secondary)' }}>
-                    {orig.length > 10 ? orig.substring(0, 8) + '..' : orig}: <strong style={{ color: 'var(--text-primary)' }}>{count}</strong>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            className="wl-clear-btn"
+            onClick={handleClearAllFilters}
+            title="Limpiar todos los filtros activos"
+          >
+            <X size={12} />
+            <span>Limpiar ({activeFilterCount})</span>
+          </button>
         )}
       </div>
 
-      <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <select 
-          className="glass-input" 
-          style={{ width: '100%', fontSize: '0.75rem', padding: '6px 10px' }}
-          value={filterServicio}
-          onChange={e => setFilterServicio(e.target.value)}
+      {/* 1. Segmentador rápido de Ubicación Física (Todos · Urgencia · SAIP · Pabellón) */}
+      <div
+        role="tablist"
+        aria-label="Filtrar lista de espera por ubicación física"
+        className="wl-location-tabs"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={locationFilter === 'todos'}
+          className="wl-loc-tab"
+          onClick={() => setLocationFilter('todos')}
         >
-          <option value="todos">Todos los Servicios</option>
-          {SERVICIOS_SOLICITANTES.map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-
-        <select 
-          className="glass-input" 
-          style={{ width: '100%', fontSize: '0.75rem', padding: '6px 10px' }}
-          value={filterEspecialidad}
-          onChange={e => setFilterEspecialidad(e.target.value)}
+          <span className="wl-loc-label">Todos</span>
+          <span className="wl-loc-count">{locationCounts.total}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={locationFilter === 'urgencia'}
+          className="wl-loc-tab"
+          onClick={() => setLocationFilter('urgencia')}
         >
-          <option value="todos">Todas las Especialidades</option>
-          {ESPECIALIDADES.map(e => <option key={e} value={e}>{e}</option>)}
-        </select>
+          <span className="wl-loc-label">Urgencia</span>
+          <span className="wl-loc-count">{locationCounts.urgencia}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={locationFilter === INTERMEDIATE_SECTORS.SAIP}
+          className="wl-loc-tab is-saip"
+          onClick={() => setLocationFilter(INTERMEDIATE_SECTORS.SAIP)}
+        >
+          <span className="wl-loc-label">SAIP</span>
+          <span className="wl-loc-count">{locationCounts.saip}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={locationFilter === INTERMEDIATE_SECTORS.PABELLON}
+          className="wl-loc-tab is-pabellon"
+          onClick={() => setLocationFilter(INTERMEDIATE_SECTORS.PABELLON)}
+        >
+          <span className="wl-loc-label">Pabellón</span>
+          <span className="wl-loc-count">{locationCounts.pabellon}</span>
+        </button>
       </div>
 
-      {/* Resumen Estadístico Interactivo por Tiempos */}
-      <div className="waiting-summary">
-        <div 
-          className={`summary-item tier-critical ${activeTier === 'critical' ? 'active-filter' : ''}`}
+      {/* 2. Semáforo compacto de tiempos de espera */}
+      <div className="wl-tier-strip" role="group" aria-label="Filtrar por tiempo de espera">
+        <button
+          type="button"
+          className="wl-tier-pill tier-critical"
+          aria-pressed={activeTier === 'critical'}
           onClick={() => setActiveTier(activeTier === 'critical' ? 'todos' : 'critical')}
-          style={{ cursor: 'pointer', transition: 'all 0.3s ease' }}
         >
-          <span className="count">{stats.critical}</span>
-          <span className="label">&gt; 12 Horas</span>
-          <AlertCircle size={12} style={{ marginTop: '4px', opacity: 0.6 }} />
-        </div>
-        <div 
-          className={`summary-item tier-warning ${activeTier === 'warning' ? 'active-filter' : ''}`}
+          <div className="wl-tier-top">
+            <AlertCircle size={12} className="wl-tier-icon" />
+            <span className="wl-tier-count">{stats.critical}</span>
+          </div>
+          <span className="wl-tier-label">&gt; 12h</span>
+        </button>
+
+        <button
+          type="button"
+          className="wl-tier-pill tier-warning"
+          aria-pressed={activeTier === 'warning'}
           onClick={() => setActiveTier(activeTier === 'warning' ? 'todos' : 'warning')}
-          style={{ cursor: 'pointer', transition: 'all 0.3s ease' }}
         >
-          <span className="count">{stats.warning}</span>
-          <span className="label">4 - 12 Horas</span>
-          <Clock size={12} style={{ marginTop: '4px', opacity: 0.6 }} />
-        </div>
-        <div 
-          className={`summary-item tier-standard ${activeTier === 'standard' ? 'active-filter' : ''}`}
+          <div className="wl-tier-top">
+            <Clock size={12} className="wl-tier-icon" />
+            <span className="wl-tier-count">{stats.warning}</span>
+          </div>
+          <span className="wl-tier-label">4 – 12h</span>
+        </button>
+
+        <button
+          type="button"
+          className="wl-tier-pill tier-standard"
+          aria-pressed={activeTier === 'standard'}
           onClick={() => setActiveTier(activeTier === 'standard' ? 'todos' : 'standard')}
-          style={{ cursor: 'pointer', transition: 'all 0.3s ease' }}
         >
-          <span className="count">{stats.standard}</span>
-          <span className="label">&lt; 4 Horas</span>
-          <CheckCircle size={12} style={{ marginTop: '4px', opacity: 0.6 }} />
-        </div>
+          <div className="wl-tier-top">
+            <CheckCircle size={12} className="wl-tier-icon" />
+            <span className="wl-tier-count">{stats.standard}</span>
+          </div>
+          <span className="wl-tier-label">&lt; 4h</span>
+        </button>
       </div>
 
+      {/* 3. Chips clicables de Cama Requerida (resumen + filtro 1 clic) */}
+      {reqStats.length > 0 && (
+        <div className="wl-req-section">
+          <div className="wl-section-meta">
+            <span>Cama Requerida</span>
+            <span>{filterReq !== 'todos' ? 'Filtro activo' : 'Clic para filtrar'}</span>
+          </div>
+          <div className="wl-req-chips" role="group" aria-label="Filtrar por tipo de cama requerida">
+            {reqStats.map(([req, count]) => (
+              <button
+                key={req}
+                type="button"
+                className="wl-req-chip"
+                aria-pressed={filterReq === req}
+                onClick={() => setFilterReq(filterReq === req ? 'todos' : req)}
+              >
+                <span>{req}</span>
+                <strong>{count}</strong>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4. Filtros avanzados plegables (Servicio Solicitante y Especialidad Tratante) */}
+      <details className="wl-advanced-details" open={hasAdvancedFilter}>
+        <summary className="wl-advanced-summary">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span>Servicio y Especialidad</span>
+            {hasAdvancedFilter && <span className="wl-active-dot" aria-label="Filtro avanzado activo" />}
+          </span>
+          <ChevronDown size={14} className="wl-chevron" />
+        </summary>
+        <div className="wl-advanced-body">
+          <div className="wl-select-group">
+            <label htmlFor="wl-filter-servicio">Servicio Solicitante</label>
+            <select
+              id="wl-filter-servicio"
+              name="wl-filter-servicio"
+              className="glass-input wl-modern-select"
+              value={filterServicio}
+              onChange={e => setFilterServicio(e.target.value)}
+            >
+              <option value="todos">Todos los Servicios</option>
+              {SERVICIOS_SOLICITANTES.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <div className="wl-select-group">
+            <label htmlFor="wl-filter-especialidad">Especialidad Tratante</label>
+            <select
+              id="wl-filter-especialidad"
+              name="wl-filter-especialidad"
+              className="glass-input wl-modern-select"
+              value={filterEspecialidad}
+              onChange={e => setFilterEspecialidad(e.target.value)}
+            >
+              <option value="todos">Todas las Especialidades</option>
+              {ESPECIALIDADES.map(e => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+        </div>
+      </details>
+
+      {/* 5. Tarjetas de pacientes */}
       <div className="waiting-cards-container">
-        {sortedPatients.map(patient => (
-          <DraggablePatientCard 
-            key={patient.id} 
-            patient={patient} 
-            waitTime={timers[patient.id] || calculateWaitTime(patient.requestedAt)}
-            isSelected={selectedPatientId === patient.id}
-            onSelect={onSelectPatient}
-            onViewDetails={onViewPatient}
-            onEditPatient={onEditPatient}
-            onDischargeWaiting={onDischargeWaiting}
-            onRequestIC={onRequestIC}
-            isVisor={isVisor}
-          />
-        ))}
+        {sortedPatients.length === 0 ? (
+          <div className="wl-empty-state">
+            <span>No hay pacientes en espera con los filtros seleccionados.</span>
+            {activeFilterCount > 0 && (
+              <button type="button" className="wl-clear-btn" onClick={handleClearAllFilters}>
+                Ver todos ({patients.length})
+              </button>
+            )}
+          </div>
+        ) : (
+          sortedPatients.map(patient => (
+            <DraggablePatientCard
+              key={patient.id}
+              patient={patient}
+              waitTime={timers[patient.id] || calculateWaitTime(patient.requestedAt)}
+              isSelected={selectedPatientId === patient.id}
+              onSelect={onSelectPatient}
+              onViewPatient={onViewPatient}
+              onEditPatient={onEditPatient}
+              onDischargeWaiting={onDischargeWaiting}
+              onRequestIC={onRequestIC}
+              perms={perms}
+            />
+          ))
+        )}
       </div>
     </div>
   );

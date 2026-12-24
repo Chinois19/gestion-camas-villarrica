@@ -764,7 +764,7 @@ const UserManagement = ({ notify, currentUser, onCurrentUserUpdated }) => {
               </p>
               <div
                 style={{
-                  background: 'rgba(255, 255, 255, 0.04)',
+                  background: 'var(--surface-inset)',
                   border: '1px solid var(--glass-border)',
                   borderRadius: '10px',
                   padding: '16px',

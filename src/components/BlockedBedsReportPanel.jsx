@@ -3,6 +3,7 @@ import { Lock, Download, Edit2, AlertTriangle, Filter, Search, RefreshCw, X, Sav
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
 import './DatabasePanel.css';
+import { getPermissions } from '../utils/permissions';
 
 /* ─── Causales (must match BlockBedModal) ──────────────────────── */
 const CAUSALES = [
@@ -64,23 +65,20 @@ function EditBlockModal({ record, onClose, onSave }) {
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.65)',
-      backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center'
-    }}>
-      <div className="glass-panel" style={{
-        width: 'min(96vw, 620px)', padding: '28px', background: 'var(--panel-bg)',
-        borderRadius: '16px', border: '1px solid rgba(239,68,68,0.35)',
-        boxShadow: '0 25px 50px rgba(0,0,0,0.5)'
+    <div className="modal-overlay" style={{ zIndex: 9999 }}>
+      <div className="modal-content glass-panel" style={{
+        width: 'min(96vw, 620px)',
+        border: '1px solid var(--tone-danger-border)'
       }}>
+        <div style={{ padding: '24px 28px' }}>
         {/* Warning banner */}
         <div style={{
-          background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)',
+          background: 'var(--tone-danger-bg)', border: '1px solid var(--tone-danger-border)',
           borderRadius: '10px', padding: '12px 16px', marginBottom: '20px',
           display: 'flex', gap: '10px', alignItems: 'flex-start'
         }}>
-          <AlertTriangle size={18} color="#ef4444" style={{ flexShrink: 0, marginTop: 2 }} />
-          <p style={{ margin: 0, fontSize: '0.82rem', color: '#fca5a5', lineHeight: 1.5 }}>
+          <AlertTriangle size={18} color="var(--tone-danger-text)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--tone-danger-text)', lineHeight: 1.5 }}>
             <strong>Modificación Retroactiva.</strong> Todo reporte retroactivo debe ser informado a{' '}
             <strong>Estadística de Atención Cerrada del Depto. de Gestión de Información</strong>{' '}
             para las respectivas modificaciones en aplicativos de censo diario.
@@ -88,7 +86,7 @@ function EditBlockModal({ record, onClose, onSave }) {
         </div>
 
         <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Edit2 size={18} color="#ef4444" /> Editar Registro de Bloqueo
+          <Edit2 size={18} color="var(--tone-danger-text)" /> Editar Registro de Bloqueo
         </h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
@@ -133,9 +131,10 @@ function EditBlockModal({ record, onClose, onSave }) {
             <X size={15} /> Cancelar
           </button>
           <button className="glass-button primary" onClick={() => onSave(form)}
-            style={{ padding: '8px 18px', display: 'flex', alignItems: 'center', gap: 6, background: '#ef4444', borderColor: '#ef4444' }}>
+            style={{ padding: '8px 18px', display: 'flex', alignItems: 'center', gap: 6, background: '#dc2626', borderColor: '#b91c1c' }}>
             <Save size={15} /> Guardar Cambios
           </button>
+        </div>
         </div>
       </div>
     </div>
@@ -246,7 +245,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
     return () => clearInterval(timer);
   }, []);
 
-  const canEdit = userRole === 'superadmin' || userRole === 'administrador' || userRole === 'gestor_camas';
+  const canEdit = getPermissions(userRole).edit_blocked_log;
 
   /* ── Filter & sort data ── */
   const rows = useMemo(() => {
@@ -396,14 +395,14 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
       {savedToast && (
         <div style={{
           position: 'fixed', top: 24, right: 24, zIndex: 99999,
-          background: '#16a34a', color: '#fff', borderRadius: 12, padding: '14px 20px',
-          display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          background: '#059669', color: '#ffffff', borderRadius: 12, padding: '14px 20px',
+          display: 'flex', alignItems: 'center', gap: 10, boxShadow: 'var(--shadow-high)',
           animation: 'fadeInDown 0.3s ease'
         }}>
           <CheckCircle size={18} />
           <div>
             <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Registro actualizado</div>
-            <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>
+            <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>
               Recuerde informar a Estadística de Atención Cerrada del Depto. de Gestión de Información.
             </div>
           </div>
@@ -413,7 +412,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
       {/* ── HEADER ── */}
       <div className="glass-panel" style={{ padding: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="avatar" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>
+          <div className="avatar" style={{ background: 'var(--tone-danger-bg)', color: 'var(--tone-danger-text)', border: '1px solid var(--tone-danger-border)' }}>
             <Lock size={22} />
           </div>
           <div>
@@ -430,8 +429,8 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{
             fontSize: '0.72rem', padding: '5px 12px', borderRadius: 8,
-            background: 'rgba(239,68,68,0.08)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)',
-            display: 'flex', alignItems: 'center', gap: 6
+            background: 'var(--tone-danger-bg)', color: 'var(--tone-danger-text)', border: '1px solid var(--tone-danger-border)',
+            display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600
           }}>
             <RefreshCw size={12} />
             Congelado al: {freezeTS.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -443,9 +442,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
-              opacity: (!hasDateRange || rows.length === 0) ? 0.5 : 1,
-              cursor: (!hasDateRange || rows.length === 0) ? 'not-allowed' : 'pointer'
+              gap: 6
             }}
           >
             <Download size={15} /> Exportar XLSX
@@ -456,31 +453,31 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
       {/* ── STATS CARDS ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
         <div className="glass-panel" style={{ padding: '18px 20px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Días-Bloqueo Totales</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, marginTop: 4 }}>{stats.total}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Días-Bloqueo Totales</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{stats.total}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 4 }}>días registrados en periodo</div>
         </div>
         <div className="glass-panel" style={{ padding: '18px 20px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Camas Bloqueadas Activas</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ef4444', lineHeight: 1.2, marginTop: 4 }}>{stats.activos}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Camas Bloqueadas Activas</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--tone-danger-text)', lineHeight: 1.2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{stats.activos}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 4 }}>en tiempo real (sin liberar)</div>
         </div>
         <div className="glass-panel" style={{ padding: '18px 20px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Bloqueos CENSO (24h)</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#c084fc', lineHeight: 1.2, marginTop: 4 }}>{stats.censoCount}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Bloqueos CENSO (24h)</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--tone-violet-text)', lineHeight: 1.2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{stats.censoCount}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 4 }}>días completos bloqueados</div>
         </div>
         <div className="glass-panel" style={{ padding: '18px 20px' }}>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Bloqueos Parciales (&lt;24h)</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fbbf24', lineHeight: 1.2, marginTop: 4 }}>{stats.parcialCount}</div>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700 }}>Bloqueos Parciales (&lt;24h)</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--tone-warning-text)', lineHeight: 1.2, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{stats.parcialCount}</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 4 }}>uso de horas del día</div>
         </div>
       </div>
 
       {/* ── FILTERS ── */}
       <div className="glass-panel" style={{ padding: '16px 20px', display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div className="date-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.05)', padding: '4px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Periodo:</span>
+        <div className="date-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--surface-input)', padding: '5px 12px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Periodo:</span>
           <input
             type="date"
             value={startDate}
@@ -499,16 +496,16 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             onClick={() => { setStartDate(todayStr); setEndDate(todayStr); }}
             title="Ver bloqueos de hoy"
             style={{
-              background: startDate === todayStr && endDate === todayStr ? '#ef4444' : 'rgba(239,68,68,0.12)',
-              color: startDate === todayStr && endDate === todayStr ? '#fff' : '#f87171',
-              border: '1px solid rgba(239,68,68,0.35)',
+              background: startDate === todayStr && endDate === todayStr ? '#dc2626' : 'var(--tone-danger-bg)',
+              color: startDate === todayStr && endDate === todayStr ? '#ffffff' : 'var(--tone-danger-text)',
+              border: `1px solid ${startDate === todayStr && endDate === todayStr ? '#b91c1c' : 'var(--tone-danger-border)'}`,
               borderRadius: '6px',
-              padding: '2px 10px',
+              padding: '3px 10px',
               fontSize: '0.75rem',
               fontWeight: 700,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
-              transition: 'all 0.2s'
+              transition: 'all 0.16s ease'
             }}
           >
             Hoy
@@ -524,11 +521,11 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             }}
             title="Ver bloqueos de este mes"
             style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'var(--surface-inset)',
               color: 'var(--text-secondary)',
               border: '1px solid var(--border-subtle)',
               borderRadius: '6px',
-              padding: '2px 10px',
+              padding: '3px 10px',
               fontSize: '0.75rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -545,11 +542,11 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             }}
             title="Ver bloqueos de este año"
             style={{
-              background: 'rgba(255,255,255,0.05)',
+              background: 'var(--surface-inset)',
               color: 'var(--text-secondary)',
               border: '1px solid var(--border-subtle)',
               borderRadius: '6px',
-              padding: '2px 10px',
+              padding: '3px 10px',
               fontSize: '0.75rem',
               fontWeight: 600,
               cursor: 'pointer',
@@ -563,12 +560,13 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
               onClick={() => { setStartDate(''); setEndDate(''); }}
               title="Limpiar periodo"
               style={{
-                background: 'rgba(239,68,68,0.1)',
-                color: '#f87171',
-                border: '1px solid rgba(239,68,68,0.25)',
+                background: 'var(--tone-danger-bg)',
+                color: 'var(--tone-danger-text)',
+                border: '1px solid var(--tone-danger-border)',
                 borderRadius: '6px',
-                padding: '2px 8px',
+                padding: '3px 8px',
                 fontSize: '0.75rem',
+                fontWeight: 600,
                 cursor: 'pointer'
               }}
             >
@@ -602,7 +600,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
         {rows.length === 0 ? (
           !hasDateRange ? (
             <div style={{ padding: '60px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <Lock size={42} style={{ opacity: 0.3, marginBottom: 14, color: '#ef4444' }} />
+              <Lock size={42} style={{ opacity: 0.45, marginBottom: 14, color: 'var(--tone-danger-text)' }} />
               <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>
                 Seleccione un periodo de fechas
               </div>
@@ -612,7 +610,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             </div>
           ) : (
             <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <Lock size={40} style={{ opacity: 0.2, marginBottom: 12 }} />
+              <Lock size={40} style={{ opacity: 0.3, marginBottom: 12 }} />
               <div>No hay registros de bloqueo para el período seleccionado ({startDate} al {endDate}).</div>
             </div>
           )
@@ -621,26 +619,26 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
               <thead>
                 {/* Group header row */}
-                <tr style={{ background: 'rgba(239,68,68,0.12)' }}>
-                  <th colSpan={3} style={{ ...thGroupStyle, borderRight: '2px solid rgba(239,68,68,0.3)' }}>
+                <tr style={{ background: 'var(--tone-danger-bg)' }}>
+                  <th colSpan={3} style={{ ...thGroupStyle, borderRight: '2px solid var(--tone-danger-border)' }}>
                     📋 Identificación
                   </th>
-                  <th colSpan={CAUSALES.length} style={{ ...thGroupStyle, background: 'rgba(168,85,247,0.12)', color: '#c084fc', borderRight: '2px solid rgba(168,85,247,0.3)' }}>
+                  <th colSpan={CAUSALES.length} style={{ ...thGroupStyle, background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-text)', borderRight: '2px solid var(--tone-violet-border)' }}>
                     🔒 Causal del Bloqueo
                   </th>
-                  <th colSpan={canEdit ? 7 : 6} style={{ ...thGroupStyle, background: 'rgba(14,165,233,0.08)', color: '#38bdf8' }}>
+                  <th colSpan={canEdit ? 7 : 6} style={{ ...thGroupStyle, background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)' }}>
                     📊 Estado y Censo
                   </th>
                 </tr>
                 {/* Column header row */}
-                <tr style={{ background: 'rgba(0,0,0,0.25)', borderBottom: '2px solid rgba(239,68,68,0.25)' }}>
+                <tr style={{ background: 'var(--surface-inset)', borderBottom: '2px solid var(--border-light)' }}>
                   <th style={thFixed}>Día de Registro</th>
                   <th style={thFixed}>Cama</th>
-                  <th style={{ ...thFixed, borderRight: '2px solid rgba(239,68,68,0.25)' }}>Servicio</th>
+                  <th style={{ ...thFixed, borderRight: '2px solid var(--border-light)' }}>Servicio</th>
                   {CAUSALES.map((c, i) => (
                     <th key={i} style={{
                       ...thRotated,
-                      borderRight: i === CAUSALES.length - 1 ? '2px solid rgba(168,85,247,0.25)' : '1px solid rgba(168,85,247,0.1)',
+                      borderRight: i === CAUSALES.length - 1 ? '2px solid var(--tone-violet-border)' : '1px solid var(--border-subtle)',
                     }}>
                       <div style={{
                         writingMode: 'vertical-rl',
@@ -648,7 +646,7 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
                         whiteSpace: 'nowrap',
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        color: '#c084fc',
+                        color: 'var(--tone-violet-text)',
                         letterSpacing: '0.04em',
                         padding: '8px 4px',
                         maxHeight: 130,
@@ -672,58 +670,59 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
                 {rows.map((r, idx) => {
                   const frozen = isFrozen(r.originalRecord);
                   const isCenso = r.type === 'CENSO';
+                  const rowBg = idx % 2 === 0 ? 'transparent' : 'var(--surface-inset)';
                   return (
                     <tr key={r.dayId || idx} style={{
                       borderBottom: '1px solid var(--border-subtle)',
-                      background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.013)',
-                      transition: 'background 0.15s'
+                      background: rowBg,
+                      transition: 'background 0.14s ease'
                     }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.04)'}
-                      onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.013)'}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-hover)'}
+                      onMouseLeave={e => e.currentTarget.style.background = rowBg}
                     >
                       <td style={tdStyle}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                           <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.8rem' }}>{r.dateStr}</span>
                           <div style={{ display: 'flex', gap: 4 }}>
                             {r.originalRecord._manualEdit && (
-                              <span style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: 4, background: 'rgba(249,115,22,0.15)', color: '#fb923c', border: '1px solid rgba(249,115,22,0.3)', fontWeight: 700 }}>EDITADO</span>
+                              <span style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: 4, background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)', fontWeight: 700 }}>EDITADO</span>
                             )}
                             {!frozen && (
-                              <span style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: 4, background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)', fontWeight: 700 }}>EN VIVO</span>
+                              <span style={{ fontSize: '0.6rem', padding: '1px 5px', borderRadius: 4, background: 'var(--tone-success-bg)', color: 'var(--tone-success-text)', border: '1px solid var(--tone-success-border)', fontWeight: 700 }}>EN VIVO</span>
                             )}
                           </div>
                         </div>
                       </td>
                       <td style={{ ...tdStyle, fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{r.cama || '—'}</td>
-                      <td style={{ ...tdStyle, borderRight: '2px solid rgba(239,68,68,0.15)', color: 'var(--text-secondary)', fontSize: '0.78rem' }}>{r.servicio || '—'}</td>
+                      <td style={{ ...tdStyle, borderRight: '2px solid var(--border-subtle)', color: 'var(--text-secondary)', fontSize: '0.78rem' }}>{r.servicio || '—'}</td>
                       {CAUSALES.map((c, i) => (
                         <td key={i} style={{
                           ...tdStyle, textAlign: 'center',
-                          borderRight: i === CAUSALES.length - 1 ? '2px solid rgba(168,85,247,0.15)' : '1px solid rgba(168,85,247,0.07)',
-                          background: r.causal === c ? 'rgba(168,85,247,0.06)' : 'transparent'
+                          borderRight: i === CAUSALES.length - 1 ? '2px solid var(--tone-violet-border)' : '1px solid var(--border-subtle)',
+                          background: r.causal === c ? 'var(--tone-violet-bg)' : 'transparent'
                         }}>
                           {r.causal === c ? (
                             <span style={{
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               width: 22, height: 22, borderRadius: '50%',
-                              background: 'rgba(168,85,247,0.2)', border: '1.5px solid rgba(168,85,247,0.5)',
-                              color: '#c084fc', fontSize: '0.8rem', fontWeight: 800
+                              background: 'var(--tone-violet-bg)', border: '1.5px solid var(--tone-violet-border)',
+                              color: 'var(--tone-violet-text)', fontSize: '0.8rem', fontWeight: 800
                             }}>✓</span>
                           ) : (
-                            <span style={{ color: 'var(--border-subtle)', fontSize: '1rem' }}>·</span>
+                            <span style={{ color: 'var(--border-light)', fontSize: '1rem' }}>·</span>
                           )}
                         </td>
                       ))}
 
                       <td style={{ ...tdStyle }}>
                         {isCenso ? (
-                          <span style={{ fontSize: '0.7rem', padding: '3px 9px', borderRadius: 6, fontWeight: 700, background: 'rgba(124, 58, 237, 0.15)', color: '#c084fc', border: '1px solid rgba(124, 58, 237, 0.4)', whiteSpace: 'nowrap' }}>📊 Bloqueo CENSO</span>
+                          <span style={{ fontSize: '0.7rem', padding: '3px 9px', borderRadius: 6, fontWeight: 700, background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-text)', border: '1px solid var(--tone-violet-border)', whiteSpace: 'nowrap' }}>📊 Bloqueo CENSO</span>
                         ) : (
-                          <span style={{ fontSize: '0.7rem', padding: '3px 9px', borderRadius: 6, fontWeight: 700, background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.4)', whiteSpace: 'nowrap' }}>⏳ Bloqueo Parcial</span>
+                          <span style={{ fontSize: '0.7rem', padding: '3px 9px', borderRadius: 6, fontWeight: 700, background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)', whiteSpace: 'nowrap' }}>⏳ Bloqueo Parcial</span>
                         )}
                       </td>
 
-                      <td style={{ ...tdStyle, fontWeight: 700, color: isCenso ? '#c084fc' : '#fbbf24' }}>
+                      <td style={{ ...tdStyle, fontWeight: 700, color: isCenso ? 'var(--tone-violet-text)' : 'var(--tone-warning-text)' }}>
                         {r.durationText}
                       </td>
 
@@ -737,8 +736,8 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
 
                       <td style={{ ...tdStyle, fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>
                         <div style={{ fontWeight: 600 }}>Inic: {fmtFull(r.originalRecord.blockedAt)}</div>
-                        <div>Térm: {r.originalRecord.unblockedAt ? fmtFull(r.originalRecord.unblockedAt) : <span style={{ fontStyle: 'italic', color: '#22c55e' }}>En curso</span>}</div>
-                        <div style={{ color: '#fbbf24', marginTop: 3, fontWeight: 700 }}>Total: {r.totalDurationText}</div>
+                        <div>Térm: {r.originalRecord.unblockedAt ? fmtFull(r.originalRecord.unblockedAt) : <span style={{ fontStyle: 'italic', color: 'var(--tone-success-text)', fontWeight: 600 }}>En curso</span>}</div>
+                        <div style={{ color: 'var(--tone-warning-text)', marginTop: 3, fontWeight: 700 }}>Total: {r.totalDurationText}</div>
                       </td>
 
                       <td style={{ ...tdStyle, fontSize: '0.75rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{r.blockedBy || '—'}</td>
@@ -748,14 +747,12 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
                           <button
                             onClick={() => setEditingRow(r)}
                             style={{
-                              background: 'rgba(249,115,22,0.1)', border: '1px solid rgba(249,115,22,0.3)',
-                              color: '#fb923c', borderRadius: 6, padding: '5px 9px', cursor: 'pointer',
+                              background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)',
+                              color: 'var(--tone-warning-text)', borderRadius: 6, padding: '5px 9px', cursor: 'pointer',
                               display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.72rem', fontWeight: 700,
-                              transition: 'all 0.2s'
+                              transition: 'opacity 0.16s ease'
                             }}
                             title="Editar registro original"
-                            onMouseEnter={e => e.currentTarget.style.background = 'rgba(249,115,22,0.2)'}
-                            onMouseLeave={e => e.currentTarget.style.background = 'rgba(249,115,22,0.1)'}
                           >
                             <Edit2 size={12} /> Editar
                           </button>
@@ -772,8 +769,8 @@ export default function BlockedBedsReportPanel({ blockLog, setBlockLog, userRole
 
       {/* ── RETROACTIVE NOTE ── */}
       <div style={{
-        padding: '14px 18px', borderRadius: 12, fontSize: '0.8rem', color: '#fbbf24',
-        background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)',
+        padding: '14px 18px', borderRadius: 12, fontSize: '0.8rem', color: 'var(--tone-warning-text)',
+        background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)',
         display: 'flex', gap: 10, alignItems: 'flex-start'
       }}>
         <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -805,8 +802,8 @@ const thGroupStyle = {
   fontWeight: 800,
   textTransform: 'uppercase',
   letterSpacing: '0.06em',
-  color: '#fca5a5',
-  borderBottom: '1px solid rgba(239,68,68,0.2)',
+  color: 'var(--tone-danger-text)',
+  borderBottom: '1px solid var(--border-subtle)',
 };
 
 const thFixed = {

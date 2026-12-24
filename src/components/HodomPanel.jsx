@@ -1,8 +1,13 @@
 import { useState, useEffect } from 'react';
 import { HeartPulse, Clock, Search, CheckSquare, Square, User, ChevronDown, ChevronRight } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
+import { getPermissions } from '../utils/permissions';
 
 export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRole }) {
+  const perms = getPermissions(userRole);
+  const canConfirmHodom = perms.confirm_hodom_ingreso;
+  const canDeleteHodom = perms.delete_hodom_request;
+  const canSeeClinical = perms.view_bed_clinical_card;
   const [searchTerm, setSearchTerm] = useState('');
   const [now, setNow] = useState(new Date());
   const [timeFilter, setTimeFilter] = useState(null);
@@ -63,14 +68,14 @@ export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRo
       <div className="glass-panel" style={{ padding: '24px', marginBottom: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div className="avatar" style={{ background: 'var(--panel-bg)', color: 'var(--status-available)', border: '1px solid var(--status-available)' }}>
+            <div className="avatar" style={{ background: 'var(--tone-success-bg)', color: 'var(--tone-success-text)', border: '1px solid var(--tone-success-border)' }}>
               <HeartPulse size={24} />
             </div>
             <div>
-              <h2 className="text-gradient" style={{ background: 'linear-gradient(135deg,#22c55e,#4ade80)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.5rem', fontWeight: 700 }}>
+              <h2 style={{ color: 'var(--text-primary)', fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>
                 Panel HODOM — Hospitalizaciones Domiciliarias
               </h2>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>
                 {pending.length} solicitud{pending.length !== 1 ? 'es' : ''} pendiente{pending.length !== 1 ? 's' : ''} de evaluación · Actualización automática cada minuto
               </p>
             </div>
@@ -91,11 +96,11 @@ export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRo
         <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
           <div 
             onClick={() => setTimeFilter(null)}
-            style={{ flexShrink: 0, background: !timeFilter ? 'var(--panel-bg)' : 'var(--inset-bg)', border: !timeFilter ? '2px solid #f59e0b' : '1px solid var(--border-light)', borderRadius: '12px', padding: '16px', textAlign: 'center', minWidth: '150px', cursor: 'pointer', transition: 'all 0.2s ease', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#f59e0b', lineHeight: 1 }}>{pendingAll.length}</div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '4px' }}>PENDIENTES</div>
+            style={{ flexShrink: 0, background: !timeFilter ? 'var(--tone-warning-bg)' : 'var(--surface-inset)', border: !timeFilter ? '2px solid var(--tone-warning-border)' : '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px', textAlign: 'center', minWidth: '150px', cursor: 'pointer', transition: 'all 0.16s ease', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--tone-warning-text)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{pendingAll.length}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '4px', fontWeight: 700 }}>PENDIENTES</div>
           </div>
-          <div style={{ flex: 1, background: 'var(--inset-bg)', border: '1px solid var(--border-light)', borderRadius: '12px', padding: '16px' }}>
+          <div style={{ flex: 1, background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px' }}>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px', textAlign: 'center', fontWeight: 600 }}>Desglose por Tiempo de Espera</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(70px, 1fr))', gap: '10px' }}>
                {breakdownData.map(({ label, count }) => {
@@ -105,16 +110,15 @@ export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRo
                      key={label} 
                      onClick={() => setTimeFilter(isSelected ? null : label)}
                      style={{ 
-                       background: isSelected ? 'rgba(14, 165, 233, 0.1)' : 'var(--panel-bg)', 
+                       background: isSelected ? 'var(--tone-info-bg)' : 'var(--surface-card)', 
                        borderRadius: '8px', 
                        padding: '12px 8px', 
                        textAlign: 'center', 
-                       border: isSelected ? '2px solid #0ea5e9' : '1px solid var(--border-light)',
+                       border: isSelected ? '2px solid var(--tone-info-border)' : '1px solid var(--border-subtle)',
                        cursor: 'pointer',
-                       transition: 'all 0.2s ease',
-                       outline: 'none'
+                       transition: 'all 0.16s ease'
                      }}>
-                     <div style={{ fontSize: '1.4rem', fontWeight: 700, color: count > 0 ? (isSelected ? '#0ea5e9' : 'var(--text-primary)') : 'var(--text-secondary)', lineHeight: 1 }}>{count}</div>
+                     <div style={{ fontSize: '1.4rem', fontWeight: 700, color: count > 0 ? (isSelected ? 'var(--tone-info-text)' : 'var(--text-primary)') : 'var(--text-muted)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{count}</div>
                      <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', marginTop: '6px' }}>{label}</div>
                    </button>
                  );
@@ -154,32 +158,34 @@ export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRo
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                     <div><strong>Cama:</strong> Hab {req.roomId} — Cama {req.bedId}</div>
-                    <div><strong>Diagnóstico:</strong> {Array.isArray(req.diagnostico) ? req.diagnostico.join(', ') : (req.diagnostico || '—')}</div>
+                    {canSeeClinical && (
+                      <div><strong>Diagnóstico:</strong> {Array.isArray(req.diagnostico) ? req.diagnostico.join(', ') : (req.diagnostico || '—')}</div>
+                    )}
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
                   <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginBottom: '8px' }}>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Tiempo en espera</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#0ea5e9', fontWeight: 800, fontSize: '1.4rem', background: 'rgba(14, 165, 233, 0.1)', padding: '6px 14px', borderRadius: '8px', border: '1px solid rgba(14, 165, 233, 0.2)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--tone-info-text)', fontWeight: 800, fontSize: '1.4rem', background: 'var(--tone-info-bg)', padding: '6px 14px', borderRadius: '8px', border: '1px solid var(--tone-info-border)', fontVariantNumeric: 'tabular-nums' }}>
                       <Clock size={18} />
                       {wait.text}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    {(userRole === 'superadmin' || userRole === 'administrador' || userRole === 'medico_hodom' || userRole === 'gestor_camas') && userRole !== 'visor' ? (
+                    {canConfirmHodom ? (
                       <>
                         <button
-                          className="glass-button primary"
-                          style={{ padding: '6px 12px', fontSize: '0.75rem', background: 'var(--panel-bg)', borderColor: 'var(--status-available)', color: 'var(--status-available)' }}
+                          className="glass-button"
+                          style={{ padding: '6px 12px', fontSize: '0.75rem', background: 'var(--tone-success-bg)', borderColor: 'var(--tone-success-border)', color: 'var(--tone-success-text)' }}
                           onClick={() => onMarkDone(req.id)}
                         >
                           ✓ Confirmación de Ingreso a HODOM
                         </button>
-                        {(userRole === 'superadmin' || userRole === 'administrador') && (
+                        {canDeleteHodom && (
                           <button
                             className="glass-button"
-                            style={{ padding: '6px 12px', fontSize: '0.75rem', color: '#ef4444' }}
+                            style={{ padding: '6px 12px', fontSize: '0.75rem', background: 'var(--tone-danger-bg)', borderColor: 'var(--tone-danger-border)', color: 'var(--tone-danger-text)' }}
                             onClick={() => onDelete(req.id)}
                           >
                             Eliminar
@@ -203,21 +209,21 @@ export default function HodomPanel({ hodomRequests, onMarkDone, onDelete, userRo
                   { label: 'Profesional solicitante', value: req.profesionalRequiere },
                   { label: 'Solicitado', value: req.fecha ? `${req.fecha} ${req.hora}` : '—' },
                 ].map(({ label, value }) => (
-                  <div key={label} style={{ background: 'var(--inset-bg)', borderRadius: '8px', padding: '10px 12px', border: '1px solid var(--border-light)' }}>
-                    <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '3px' }}>{label}</div>
-                    <div style={{ fontSize: '0.83rem', fontWeight: 500 }}>{value || '—'}</div>
+                  <div key={label} style={{ background: 'var(--surface-inset)', borderRadius: '8px', padding: '10px 12px', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '3px', fontWeight: 700 }}>{label}</div>
+                    <div style={{ fontSize: '0.83rem', fontWeight: 500, color: 'var(--text-primary)' }}>{value || '—'}</div>
                   </div>
                 ))}
               </div>
 
               {/* Requirements progress */}
-              <div style={{ background: 'var(--inset-bg)', border: '1px solid var(--status-available)', borderRadius: '10px', padding: '12px 16px', boxShadow: 'var(--shadow-inset)' }}>
+              <div style={{ background: 'var(--tone-success-bg)', border: '1px solid var(--tone-success-border)', borderRadius: '10px', padding: '12px 16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#22c55e' }}>Requisitos HODOM verificados</span>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#22c55e' }}>{cumplidos}/{total}</span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--tone-success-text)' }}>Requisitos HODOM verificados</span>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tone-success-text)', fontVariantNumeric: 'tabular-nums' }}>{cumplidos}/{total}</span>
                 </div>
-                <div style={{ height: '6px', background: 'var(--panel-bg)', borderRadius: '3px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${(cumplidos / total) * 100}%`, background: 'linear-gradient(90deg,#22c55e,#4ade80)', transition: 'width 0.3s ease' }} />
+                <div style={{ height: '6px', background: 'var(--surface-card)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${(cumplidos / total) * 100}%`, background: 'var(--status-available)', transition: 'width 0.3s ease' }} />
                 </div>
                 {req.hodomObservaciones && (
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '8px' }}>

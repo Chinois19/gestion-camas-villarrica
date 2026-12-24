@@ -171,6 +171,7 @@
   align-content: flex-start;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   flex: 1;
 }
 
@@ -199,7 +200,8 @@
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.5px;
   background: var(--bg-primary);
   padding: 1px 6px;
@@ -224,6 +226,7 @@
 .bed-number-label {
   font-size: 0.6rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
@@ -276,6 +279,10 @@
   border-color: rgba(255, 255, 255, 0.9);
   box-shadow: 0 4px 10px currentColor;
 }
+.bed-square:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 /* Animations */
 .animate-fade-in {
@@ -287,57 +294,71 @@
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
 }
 
-/* ========================================================
-   LIGHT MODE OVERRIDES FOR EYE-CATCHING DEGRADES
-   ======================================================== */
-.theme-light .general-status-content {
-  /* Fondo general más celeste/azulado claro */
-  background: linear-gradient(160deg, #e0f2fe 0%, #bfdbfe 100%);
-  border-color: #bae6fd;
+/* ── Edición Clínica Pro: Clínico Día (Porcelana Suiza) ───────── */
+.theme-clinical-light .general-status-header {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.10);
 }
-
-.theme-light .floor-row {
-  /* Estructura que sostiene el piso */
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border-color: #7dd3fc;
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.15);
+.theme-clinical-light .general-status-header::before {
+  background: linear-gradient(90deg, #0b2545, #0b57d0, #38bdf8);
 }
-
-.theme-light .sector-block {
-  /* Sostiene los sectores */
-  background: rgba(255, 255, 255, 0.5);
-  border-color: rgba(56, 189, 248, 0.4);
+.theme-clinical-light .general-status-content {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.10);
 }
-
-.theme-light .room-block {
-  /* Tarjetas más blancas que sostienen las camas */
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-color: #e2e8f0;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+.theme-clinical-light .floor-row {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.10);
+  border-left: 3px solid #0b57d0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
-
-.theme-light .room-title {
+.theme-clinical-light .sector-block {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+.theme-clinical-light .room-block {
   background: #ffffff;
   border-color: #cbd5e1;
-  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
-
-.theme-light .bed-number-label {
-  background: #ffffff;
+.theme-clinical-light .room-title,
+.theme-clinical-light .bed-number-label,
+.theme-clinical-light .sector-title {
+  background: #f8fafc;
   border-color: #cbd5e1;
-  color: #1e293b;
+  color: #0b192c;
 }
+.theme-clinical-light .floor-title { color: #0b2545; }
 
-.theme-light .sector-title {
-  background: #ffffff;
-  color: #334155;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+/* ── Edición Clínica Pro: Clínico Nocturno (Zafiro Marino) ────── */
+.theme-clinical-dark .general-status-header {
+  background: #0e2240;
+  border-color: rgba(96, 165, 250, 0.22);
 }
-
-.theme-light .floor-title {
-  color: #0c4a6e;
+.theme-clinical-dark .general-status-header::before {
+  background: linear-gradient(90deg, #1668e3, #38bdf8, #a78bfa);
 }
-
-.theme-light .floor-title-container {
-  border-bottom-color: #bae6fd;
+.theme-clinical-dark .general-status-content {
+  background: #08162b;
+  border-color: rgba(96, 165, 250, 0.20);
+}
+.theme-clinical-dark .floor-row {
+  background: #0d203c;
+  border-color: rgba(96, 165, 250, 0.20);
+  border-left: 3px solid #38bdf8;
+}
+.theme-clinical-dark .sector-block {
+  background: #0a182e;
+  border-color: rgba(96, 165, 250, 0.24);
+}
+.theme-clinical-dark .room-block {
+  background: #122a4e;
+  border-color: rgba(96, 165, 250, 0.24);
+}
+.theme-clinical-dark .room-title,
+.theme-clinical-dark .bed-number-label,
+.theme-clinical-dark .sector-title {
+  background: #08162b;
+  border-color: rgba(96, 165, 250, 0.28);
+  color: #f1f5f9;
 }

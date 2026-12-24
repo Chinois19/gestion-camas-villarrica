@@ -684,8 +684,8 @@ export default function GeneralDatabasePanel({
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: '5px',
           padding: '3px 8px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 700,
-          background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b',
-          border: '1px solid rgba(245, 158, 11, 0.35)', whiteSpace: 'nowrap'
+          background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)',
+          border: '1px solid var(--tone-warning-border)', whiteSpace: 'nowrap'
         }}>
           <Clock size={12} /> {estado}
         </span>
@@ -696,8 +696,8 @@ export default function GeneralDatabasePanel({
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: '5px',
           padding: '3px 8px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 700,
-          background: 'rgba(6, 182, 212, 0.15)', color: '#06b6d4',
-          border: '1px solid rgba(6, 182, 212, 0.35)', whiteSpace: 'nowrap'
+          background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)',
+          border: '1px solid var(--tone-info-border)', whiteSpace: 'nowrap'
         }}>
           <Bed size={12} /> {estado}
         </span>
@@ -707,8 +707,8 @@ export default function GeneralDatabasePanel({
       <span style={{
         display: 'inline-flex', alignItems: 'center', gap: '5px',
         padding: '3px 8px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 700,
-        background: 'rgba(16, 185, 129, 0.15)', color: '#10b981',
-        border: '1px solid rgba(16, 185, 129, 0.35)', whiteSpace: 'nowrap'
+        background: 'var(--tone-success-bg)', color: 'var(--tone-success-text)',
+        border: '1px solid var(--tone-success-border)', whiteSpace: 'nowrap'
       }}>
         <CheckCircle2 size={12} /> {estado}
       </span>
@@ -722,14 +722,15 @@ export default function GeneralDatabasePanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{
             width: '46px', height: '46px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(99,102,241,0.35)'
+            background: 'var(--tone-violet-bg)',
+            border: '1px solid var(--tone-violet-border)',
+            color: 'var(--tone-violet-text)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
-            <FileSpreadsheet size={24} color="#fff" />
+            <FileSpreadsheet size={24} />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Base de Datos General</h2>
+            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>Base de Datos General</h2>
             <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               Reestructuración unificada: Lista de espera de cama · Ingreso con acueste · Alta
             </p>
@@ -739,8 +740,8 @@ export default function GeneralDatabasePanel({
         {rows !== null && (
           <div style={{
             marginLeft: 'auto', padding: '6px 16px', borderRadius: '20px',
-            background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)',
-            fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-color)'
+            background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
+            fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent)', fontVariantNumeric: 'tabular-nums'
           }}>
             {rows.length} registros encontrados
           </div>
@@ -904,7 +905,6 @@ export default function GeneralDatabasePanel({
             disabled={loading}
             style={{
               padding: '10px 24px', fontWeight: 700, fontSize: '0.88rem',
-              background: loading ? 'rgba(99,102,241,0.3)' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
               display: 'flex', alignItems: 'center', gap: '8px'
             }}
           >
@@ -922,8 +922,9 @@ export default function GeneralDatabasePanel({
             style={{
               padding: '10px 20px', fontWeight: 700, fontSize: '0.88rem',
               display: 'flex', alignItems: 'center', gap: '8px',
-              opacity: (!rows || rows.length === 0) ? 0.45 : 1,
-              background: 'linear-gradient(135deg, #059669, #10b981)'
+              background: (!rows || rows.length === 0) ? 'var(--surface-inset)' : '#059669',
+              borderColor: (!rows || rows.length === 0) ? 'var(--border-subtle)' : '#047857',
+              color: (!rows || rows.length === 0) ? 'var(--text-muted)' : '#ffffff'
             }}
           >
             <Download size={15} />Exportar Excel (.xlsx)
@@ -949,13 +950,14 @@ export default function GeneralDatabasePanel({
         }}>
           <div style={{
             width: '64px', height: '64px', borderRadius: '16px',
-            background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)',
+            background: 'var(--tone-violet-bg)', border: '1px solid var(--tone-violet-border)',
+            color: 'var(--tone-violet-text)',
             display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
-            <FileSpreadsheet size={32} style={{ color: '#6366f1', opacity: 0.8 }} />
+            <FileSpreadsheet size={32} />
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '6px' }}>
+            <div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '6px', color: 'var(--text-primary)' }}>
               Base de Datos General Reestructurada
             </div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', maxWidth: '480px', lineHeight: 1.5 }}>
@@ -968,8 +970,8 @@ export default function GeneralDatabasePanel({
       {/* ── Sin Resultados ────────────────────────────────────── */}
       {rows !== null && rows.length === 0 && (
         <div className="glass-panel" style={{ padding: '48px 24px', textAlign: 'center' }}>
-          <Database size={40} style={{ opacity: 0.3, marginBottom: '12px' }} />
-          <div style={{ fontWeight: 700 }}>Sin resultados en el período y filtros seleccionados</div>
+          <Database size={40} style={{ opacity: 0.35, marginBottom: '12px', color: 'var(--text-muted)' }} />
+          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Sin resultados en el período y filtros seleccionados</div>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
             Ajusta el rango de fechas o los filtros y vuelve a consultar.
           </div>
@@ -980,7 +982,7 @@ export default function GeneralDatabasePanel({
       {rows !== null && rows.length > 0 && (
         <div className="glass-panel" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{
-            padding: '12px 20px', borderBottom: '1px solid var(--glass-border)',
+            padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px'
           }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
@@ -992,9 +994,9 @@ export default function GeneralDatabasePanel({
           </div>
 
           <div style={{ overflowX: 'auto', maxHeight: '560px', overflowY: 'auto' }}>
-            <table className="db-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+            <table className="db-table" style={{ width: '100%', fontSize: '0.78rem' }}>
               <thead>
-                <tr style={{ background: 'rgba(99,102,241,0.14)', position: 'sticky', top: 0, zIndex: 3 }}>
+                <tr>
                   <th style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>ESTADO ACTUAL</th>
                   <th style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>NOMBRE COMPLETO</th>
                   <th style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>RUT</th>
@@ -1020,10 +1022,7 @@ export default function GeneralDatabasePanel({
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <tr key={idx} style={{
-                    borderBottom: '1px solid rgba(255,255,255,0.04)',
-                    background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)'
-                  }}>
+                  <tr key={idx}>
                     {/* Estado actual */}
                     <td style={{ padding: '8px 12px' }}>
                       {renderEstadoBadge(row['ESTADO ACTUAL EN EL APLICATIVO'])}
@@ -1118,8 +1117,8 @@ export default function GeneralDatabasePanel({
                           style={{
                             display: 'inline-flex', alignItems: 'center', gap: '4px',
                             padding: '3px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 600,
-                            background: 'rgba(99,102,241,0.12)', color: '#818cf8',
-                            border: '1px solid rgba(99,102,241,0.25)', cursor: 'help'
+                            background: 'var(--tone-violet-bg)', color: 'var(--tone-violet-text)',
+                            border: '1px solid var(--tone-violet-border)', cursor: 'help'
                           }}
                           title={row._transfersList.map((tr, i) =>
                             `Traslado ${i + 1}: ${fmtDateTime(tr.fechaTraslado)} → ${tr.servicioDestino || '—'}`

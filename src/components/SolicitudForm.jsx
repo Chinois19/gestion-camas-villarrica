@@ -6,6 +6,7 @@ import { MEDICOS } from '../data/medicos';
 import MultiSearchableSelect from './MultiSearchableSelect';
 import { matchesSearch } from '../utils/search';
 import { calculateAgeDetailed } from '../utils/age';
+import { getPermissions } from '../utils/permissions';
 import { toast } from 'sonner';
 
 const DESTINOS = ['UCI', 'UTI', 'Cuidados Medios', 'Cuidados Básicos', 'GINE/PUERPERIO', 'Neonatología', 'Infantil'];
@@ -73,15 +74,15 @@ function SearchableSelect({ name, value, onChange, options, placeholder, allowFr
           placeholder={placeholder || 'Buscar...'}
           autoComplete="off"
           style={{
-            width: '100%', background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)',
-            borderRadius: 10, padding: '10px 32px 10px 32px', color: 'var(--text-primary)',
-            fontFamily: 'var(--font)', fontSize: '0.88rem', outline: 'none', boxSizing: 'border-box',
-            borderColor: open ? 'var(--accent-border)' : 'var(--border-subtle)',
-            transition: 'border-color 0.2s',
+            width: '100%', background: 'var(--surface-input)', border: '1px solid var(--border-light)',
+            borderRadius: 10, padding: '9px 32px 9px 32px', color: 'var(--text-primary)',
+            fontFamily: 'var(--font)', fontSize: '0.86rem', outline: 'none', boxSizing: 'border-box',
+            borderColor: open ? 'var(--accent)' : 'var(--border-light)',
+            transition: 'border-color 0.16s ease',
           }}
         />
         {query && (
-          <button type="button" onClick={handleClear} style={{
+          <button type="button" onClick={handleClear} aria-label="Limpiar campo" style={{
             position: 'absolute', right: 10, background: 'none', border: 'none',
             color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: 2,
           }}><X size={13} /></button>
@@ -90,22 +91,23 @@ function SearchableSelect({ name, value, onChange, options, placeholder, allowFr
       {open && (
         <div style={{
           position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 99999,
-          background: 'var(--bg-color)', border: '1px solid var(--border-subtle)',
-          borderRadius: 10, maxHeight: 220, overflowY: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+          background: 'var(--surface-popover)', border: '1px solid var(--border-light)',
+          borderRadius: 10, maxHeight: 220, overflowY: 'auto', boxShadow: 'var(--shadow-high)',
         }}>
           {filtered.length === 0 ? (
             <div style={{ padding: '12px 14px', fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>Sin resultados</div>
           ) : filtered.slice(0, 60).map((opt, i) => (
             <div key={i} onClick={() => handleSelect(opt)}
               style={{
-                padding: '9px 14px', cursor: 'pointer', fontSize: '0.85rem',
-                borderBottom: i < Math.min(filtered.length, 60) - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                padding: '9px 14px', cursor: 'pointer', fontSize: '0.84rem',
+                borderBottom: i < Math.min(filtered.length, 60) - 1 ? '1px solid var(--border-subtle)' : 'none',
                 color: opt === value ? 'var(--accent)' : 'var(--text-primary)',
-                background: opt === value ? 'rgba(0,212,255,0.06)' : 'transparent',
-                transition: 'background 0.15s',
+                fontWeight: opt === value ? 600 : 400,
+                background: opt === value ? 'var(--accent-dim)' : 'transparent',
+                transition: 'background-color 0.14s ease',
               }}
-              onMouseOver={e => e.currentTarget.style.background = 'var(--border-subtle)'}
-              onMouseOut={e => e.currentTarget.style.background = opt === value ? 'rgba(0,212,255,0.06)' : 'transparent'}
+              onMouseOver={e => e.currentTarget.style.background = 'var(--surface-hover)'}
+              onMouseOut={e => e.currentTarget.style.background = opt === value ? 'var(--accent-dim)' : 'transparent'}
             >
               {opt}
             </div>
@@ -116,14 +118,21 @@ function SearchableSelect({ name, value, onChange, options, placeholder, allowFr
   );
 }
 
-function SectionCard({ icon: Icon, title, children, color = 'var(--accent)', zIndex }) {
+const SECTION_TONES = {
+  info:    { text: 'var(--tone-info-text)',    bg: 'var(--tone-info-bg)',    border: 'var(--tone-info-border)' },
+  warning: { text: 'var(--tone-warning-text)', bg: 'var(--tone-warning-bg)', border: 'var(--tone-warning-border)' },
+  success: { text: 'var(--tone-success-text)', bg: 'var(--tone-success-bg)', border: 'var(--tone-success-border)' },
+  violet:  { text: 'var(--tone-violet-text)',  bg: 'var(--tone-violet-bg)',  border: 'var(--tone-violet-border)' },
+  primary: { text: 'var(--accent)',            bg: 'var(--accent-dim)',      border: 'var(--accent-border)' },
+};
+
+function SectionCard({ icon: Icon, title, children, tone = 'info', zIndex }) {
+  const palette = SECTION_TONES[tone] || SECTION_TONES.info;
   return (
     <div style={{
-      background: 'var(--panel-bg)',
-      backdropFilter: 'blur(20px)',
-      WebkitBackdropFilter: 'blur(20px)',
-      border: '1px solid var(--border-light)',
-      boxShadow: `0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--border-subtle), 0 0 16px ${color}0d`,
+      background: 'var(--surface-card)',
+      border: '1px solid var(--border-subtle)',
+      boxShadow: 'var(--shadow-float)',
       borderRadius: 12,
       overflow: 'visible',
       marginBottom: 10,
@@ -134,25 +143,26 @@ function SectionCard({ icon: Icon, title, children, color = 'var(--accent)', zIn
         display: 'flex', alignItems: 'center', gap: 10,
         padding: '10px 14px',
         borderBottom: '1px solid var(--border-subtle)',
-        background: `linear-gradient(90deg, ${color}08, transparent)`,
+        background: 'var(--surface-inset)',
+        borderRadius: '12px 12px 0 0',
       }}>
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 24, height: 24, borderRadius: '50%',
-          background: `${color}15`, border: `1px solid ${color}33`,
-          color: color, flexShrink: 0
+          width: 24, height: 24, borderRadius: 7,
+          background: palette.bg, border: `1px solid ${palette.border}`,
+          color: palette.text, flexShrink: 0
         }}>
-          <Icon size={12} />
+          <Icon size={13} />
         </div>
-        <span style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-secondary)' }}>{title}</span>
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-primary)' }}>{title}</span>
       </div>
-      <div style={{ padding: '12px 14px' }}>{children}</div>
+      <div style={{ padding: '14px' }}>{children}</div>
     </div>
   );
 }
 
 function FieldLabel({ children }) {
-  return <div style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)', marginBottom: 4 }}>{children}</div>;
+  return <div style={{ fontSize: '0.64rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', marginBottom: 4 }}>{children}</div>;
 }
 
 function GInput({ placeholder, value, onChange, name, type = 'text', readOnly, style, required, autoComplete }) {
@@ -162,10 +172,10 @@ function GInput({ placeholder, value, onChange, name, type = 'text', readOnly, s
       placeholder={placeholder} required={required}
       autoComplete={autoComplete}
       style={{
-        width: '100%', background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)',
-        borderRadius: 8, padding: '7px 11px', color: 'var(--text-primary)',
-        fontFamily: 'var(--font)', fontSize: '0.82rem', outline: 'none',
-        opacity: readOnly ? 0.6 : 1, cursor: readOnly ? 'not-allowed' : 'text', boxSizing: 'border-box',
+        width: '100%', background: readOnly ? 'var(--surface-inset)' : 'var(--surface-input)', border: '1px solid var(--border-light)',
+        borderRadius: 8, padding: '8px 11px', color: 'var(--text-primary)',
+        fontFamily: 'var(--font)', fontSize: '0.84rem', outline: 'none',
+        opacity: readOnly ? 0.78 : 1, cursor: readOnly ? 'not-allowed' : 'text', boxSizing: 'border-box',
         ...style,
       }}
     />
@@ -177,9 +187,9 @@ function GTextarea({ placeholder, value, onChange, name, rows = 2 }) {
     <textarea
       name={name} value={value} onChange={onChange} rows={rows} placeholder={placeholder}
       style={{
-        width: '100%', background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)',
-        borderRadius: 8, padding: '7px 11px', color: 'var(--text-primary)',
-        fontFamily: 'var(--font)', fontSize: '0.82rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box',
+        width: '100%', background: 'var(--surface-input)', border: '1px solid var(--border-light)',
+        borderRadius: 8, padding: '8px 11px', color: 'var(--text-primary)',
+        fontFamily: 'var(--font)', fontSize: '0.84rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box',
       }}
     />
   );
@@ -187,12 +197,11 @@ function GTextarea({ placeholder, value, onChange, name, rows = 2 }) {
 
 function GSelect({ name, value, onChange, options, placeholder }) {
   return (
-    <select name={name} value={value} onChange={onChange}
+    <select name={name} value={value} onChange={onChange} className="glass-input"
       style={{
-        width: '100%', background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-subtle)',
-        borderRadius: 8, padding: '7px 11px', color: value ? 'var(--text-primary)' : 'var(--text-muted)',
-        fontFamily: 'var(--font)', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box',
-        appearance: 'auto',
+        width: '100%', borderRadius: 8, padding: '8px 11px',
+        color: value ? 'var(--text-primary)' : 'var(--text-muted)',
+        fontFamily: 'var(--font)', fontSize: '0.84rem', boxSizing: 'border-box',
       }}>
       {placeholder && <option value="">{placeholder}</option>}
       {options.map(o => <option key={o} value={o}>{o}</option>)}
@@ -202,17 +211,17 @@ function GSelect({ name, value, onChange, options, placeholder }) {
 
 function Toggle({ label, checked, onChange }) {
   return (
-    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer', padding: '10px 14px', background: 'rgba(0,0,0,0.2)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
-      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{label}</span>
+    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer', padding: '9px 12px', background: 'var(--surface-inset)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+      <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--text-primary)' }}>{label}</span>
       <div onClick={onChange} style={{
-        width: 42, height: 24, borderRadius: 12, position: 'relative', cursor: 'pointer', flexShrink: 0,
-        background: checked ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
-        transition: 'background 0.2s',
+        width: 40, height: 22, borderRadius: 11, position: 'relative', cursor: 'pointer', flexShrink: 0,
+        background: checked ? 'var(--accent-solid)' : 'var(--border-strong)',
+        transition: 'background-color 0.18s ease',
       }}>
         <div style={{
-          position: 'absolute', top: 3, left: checked ? 21 : 3,
-          width: 18, height: 18, borderRadius: '50%', background: '#fff',
-          transition: 'left 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.4)',
+          position: 'absolute', top: 2, left: checked ? 20 : 2,
+          width: 18, height: 18, borderRadius: '50%', background: '#ffffff',
+          transition: 'left 0.18s ease', boxShadow: '0 1px 3px rgba(15,23,42,0.28)',
         }} />
       </div>
     </label>
@@ -225,19 +234,20 @@ function ReadOnlyField({ label, value }) {
     <div>
       <FieldLabel>{label}</FieldLabel>
       <div style={{
-        background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-subtle)',
-        borderRadius: 8, padding: '7px 11px', color: value ? 'var(--text-primary)' : 'var(--text-muted)',
-        fontSize: '0.82rem', fontStyle: value ? 'normal' : 'italic', minHeight: 20,
+        background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)',
+        borderRadius: 8, padding: '8px 11px', color: value ? 'var(--text-primary)' : 'var(--text-muted)',
+        fontSize: '0.84rem', fontStyle: value ? 'normal' : 'italic', minHeight: 20,
       }}>{value || 'Sin datos'}</div>
     </div>
   );
 }
 
 export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient, currentUser, onUpdatePatient, onClose, onSwitchToEdit, onRequestIC }) {
-  const isVisor = currentUser?.role === 'visor';
-  const isSuperAdmin = currentUser?.role === 'superadmin' || currentUser?.role === 'administrador';
-  const isGestor = currentUser?.role === 'gestor_camas' || currentUser?.role === 'gestora_servicio' || isSuperAdmin;
-  const canEditDateTime = isGestor;
+  const isPublicUser = currentUser?.role === 'public';
+  const perms = getPermissions(currentUser);
+  const canEditWaiting = !isPublicUser && perms.edit_waiting_patient;
+  const canRequestIC = !isPublicUser && perms.request_ic_waiting;
+  const canEditDateTime = !isPublicUser && (perms.edit_waiting_patient || perms.create_solicitud);
   const patientData = editingPatient || viewingPatient;
   const isViewMode = !!viewingPatient && !editingPatient;
   const isEditMode = !!editingPatient;
@@ -680,12 +690,12 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
     return (
       <div style={{ maxWidth: 900, margin: '0 auto' }}>
         <div className="glass-panel" style={{ padding: 40, textAlign: 'center' }}>
-          <CheckCircle size={64} color="#22c55e" style={{ margin: '0 auto 24px' }} />
-          <h2 style={{ fontSize: '2rem', marginBottom: 16 }} className="text-gradient">¡Solicitud Enviada!</h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 32 }}>Derivada a la <strong>Unidad de Gestión de Pacientes (UGP)</strong>.</p>
-          <div className="glass-panel" style={{ background: 'rgba(0,212,255,0.05)', borderColor: 'rgba(0,212,255,0.2)', padding: 24, marginBottom: 32 }}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase' }}>Número de Solicitud</div>
-            <div style={{ fontSize: '2.5rem', fontWeight: 700, fontFamily: 'monospace', letterSpacing: 2, marginTop: 8 }}>{ticketNumber}</div>
+          <CheckCircle size={64} style={{ margin: '0 auto 24px', color: 'var(--tone-success-text)' }} />
+          <h2 style={{ fontSize: '1.85rem', fontWeight: 800, marginBottom: 14, color: 'var(--text-primary)' }}>¡Solicitud Enviada!</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 28 }}>Derivada a la <strong>Unidad de Gestión de Pacientes (UGP)</strong>.</p>
+          <div className="glass-panel" style={{ background: 'var(--tone-info-bg)', borderColor: 'var(--tone-info-border)', padding: 24, marginBottom: 28 }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--tone-info-text)', textTransform: 'uppercase', fontWeight: 700 }}>Número de Solicitud</div>
+            <div style={{ fontSize: '2.2rem', fontWeight: 800, fontFamily: 'monospace', letterSpacing: 2, marginTop: 8, color: 'var(--text-primary)' }}>{ticketNumber}</div>
           </div>
           <div style={{ display: 'flex', gap: 14, justifyContent: 'center' }}>
             <button className="glass-button primary" onClick={() => {
@@ -712,74 +722,79 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
     <div style={{ maxWidth: 1350, margin: '0 auto', padding: '0 16px' }}>
       {/* Header */}
       <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        background: 'rgba(10, 18, 30, 0.4)', border: '1px solid var(--border-light)',
-        borderRadius: 16, padding: '16px 24px', marginBottom: 20,
-        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.2)'
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12,
+        background: 'var(--surface-card)', border: '1px solid var(--border-subtle)',
+        borderRadius: 14, padding: '14px 20px', marginBottom: 16,
+        boxShadow: 'var(--shadow-float)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ background: 'linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)', borderRadius: 12, padding: 10, display: 'flex', boxShadow: '0 0 12px rgba(14, 165, 233, 0.3)' }}>
-            <FileText size={22} color="white" />
+          <div style={{
+            background: 'var(--tone-info-bg)', border: '1px solid var(--tone-info-border)',
+            color: 'var(--tone-info-text)', borderRadius: 10, padding: 9, display: 'flex'
+          }}>
+            <FileText size={20} />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, background: 'linear-gradient(135deg, #ffffff, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
               {isViewMode ? 'Detalles de Solicitud' : isEditMode ? 'Editar Solicitud' : 'Formulario de Solicitud de Cama'}
             </h2>
             {patientData && (
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                <span style={{ color: '#38bdf8', fontWeight: 600 }}>Ticket: {patientData.ticket || 'TKT-PENDIENTE'}</span>
-                <span> • {formData.servicioSol || patientData.origin || 'Sin origen'}</span>
-                {patientData.updatedBy && <span> • Últ. edición: {patientData.updatedBy}</span>}
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                <span style={{ color: 'var(--accent)', fontWeight: 700 }}>Ticket: {patientData.ticket || 'TKT-PENDIENTE'}</span>
+                <span> · {formData.servicioSol || patientData.origin || 'Sin origen'}</span>
+                {patientData.updatedBy && <span> · Últ. edición: {patientData.updatedBy}</span>}
               </div>
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          {isViewMode && onSwitchToEdit && !isVisor && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {isViewMode && onSwitchToEdit && canEditWaiting && (
             <button type="button" className="glass-button primary"
-              style={{ padding: '8px 18px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.4)', boxShadow: '0 0 10px rgba(59,130,246,0.1)' }}
+              style={{ padding: '8px 16px', fontSize: '0.82rem' }}
               onClick={onSwitchToEdit}>
               ✏️ Editar
             </button>
           )}
-          <button
-            type="button"
-            className="glass-button"
-            style={{ padding: '8px 14px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: 6, color: '#38bdf8', borderColor: 'rgba(56,189,248,0.3)' }}
-            onClick={() => {
-              const link = `${window.location.origin}/#solicitud-publica`;
-              navigator.clipboard.writeText(link);
-              toast.success('¡Enlace público copiado al portapapeles!');
-            }}
-            title="Copiar enlace público de solicitud para compartir"
-          >
-            🔗 Copiar Enlace Público
-          </button>
+          {!isViewMode && (
+            <button
+              type="button"
+              className="glass-button"
+              style={{ padding: '8px 14px', fontSize: '0.82rem', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}
+              onClick={() => {
+                const link = `${window.location.origin}/#solicitud-publica`;
+                navigator.clipboard.writeText(link);
+                toast.success('¡Enlace público copiado al portapapeles!');
+              }}
+              title="Copiar enlace público de solicitud para compartir"
+            >
+              🔗 Copiar Enlace Público
+            </button>
+          )}
           {canEditDateTime && !isViewMode ? (
             /* Superadmin/Gestor: campos editables para ingreso retroactivo */
             <>
-              <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.4)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.55rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#f59e0b' }}>📅 FECHA (EDITABLE)</div>
+              <div style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.58rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--tone-warning-text)' }}>📅 Fecha (Editable)</div>
                 <input
                   type="date"
                   value={customDate}
                   onChange={e => setCustomDate(e.target.value)}
                   style={{
-                    background: 'transparent', border: 'none', color: '#f59e0b',
-                    fontFamily: 'var(--font)', fontSize: '0.85rem', fontWeight: 700,
+                    background: 'transparent', border: 'none', color: 'var(--tone-warning-text)',
+                    fontFamily: 'var(--font)', fontSize: '0.84rem', fontWeight: 700,
                     outline: 'none', textAlign: 'center', width: '100%', cursor: 'pointer',
                   }}
                 />
               </div>
-              <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.4)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.55rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#f59e0b' }}>🕐 HORA (EDITABLE)</div>
+              <div style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.58rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--tone-warning-text)' }}>🕐 Hora (Editable)</div>
                 <input
                   type="time"
                   value={customTime}
                   onChange={e => setCustomTime(e.target.value)}
                   style={{
-                    background: 'transparent', border: 'none', color: '#f59e0b',
-                    fontFamily: 'var(--font)', fontSize: '0.85rem', fontWeight: 700,
+                    background: 'transparent', border: 'none', color: 'var(--tone-warning-text)',
+                    fontFamily: 'var(--font)', fontSize: '0.84rem', fontWeight: 700,
                     outline: 'none', textAlign: 'center', width: '100%', cursor: 'pointer',
                   }}
                 />
@@ -788,14 +803,14 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
           ) : (
             /* Otros roles: fecha/hora actual de solo lectura */
             [{ label: 'FECHA', val: displayDate, icon: '📅' }, { label: 'HORA', val: displayTime, icon: '🕐' }].map(({ label, val, icon }) => (
-              <div key={label} style={{ background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: '8px 16px', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)' }}>{label}</div>
-                <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#38bdf8', marginTop: 2 }}>{icon} {val}</div>
+              <div key={label} style={{ background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: '6px 14px', textAlign: 'center' }}>
+                <div style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)' }}>{label}</div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--accent)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{icon} {val}</div>
               </div>
             ))
           )}
           {onClose && (
-            <button type="button" className="glass-button" onClick={onClose} style={{ padding: 8, borderRadius: '50%' }}>
+            <button type="button" className="close-btn" onClick={onClose} aria-label="Cerrar formulario">
               <X size={18} />
             </button>
           )}
@@ -804,22 +819,21 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
 
       <form onSubmit={handleSubmit}>
         {saveError && (
-          <div style={{
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid rgba(239, 68, 68, 0.4)',
-            borderRadius: 12,
+          <div role="alert" style={{
+            background: 'var(--tone-danger-bg)',
+            border: '1px solid var(--tone-danger-border)',
+            borderRadius: 10,
             padding: '12px 16px',
             marginBottom: 16,
-            color: '#ef4444',
-            fontSize: '0.85rem',
+            color: 'var(--tone-danger-text)',
+            fontSize: '0.84rem',
             fontWeight: 600,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            boxShadow: '0 4px 12px rgba(239, 68, 68, 0.2)'
           }}>
             <span>{saveError}</span>
-            <button type="button" onClick={() => setSaveError(null)} style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 700 }}>✕</button>
+            <button type="button" onClick={() => setSaveError(null)} aria-label="Cerrar aviso" style={{ background: 'transparent', border: 'none', color: 'var(--tone-danger-text)', cursor: 'pointer', fontWeight: 700 }}>✕</button>
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 12 }}>
@@ -827,7 +841,7 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'start', position: 'relative', zIndex: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* 1. DATOS DEL PACIENTE */}
-              <SectionCard icon={User} title="1. Datos del Paciente" color="#06b6d4" zIndex={50}>
+              <SectionCard icon={User} title="1. Datos del Paciente" tone="info" zIndex={50}>
                 {isViewMode ? (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr', gap: 10, marginBottom: 10 }}>
@@ -884,7 +898,7 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* 3. GESTIÓN DE LA DERIVACIÓN */}
-              <SectionCard icon={ArrowRightLeft} title="3. Gestión de la Derivación" color="#f59e0b" zIndex={45}>
+              <SectionCard icon={ArrowRightLeft} title="3. Gestión de la Derivación" tone="warning" zIndex={45}>
                 {isViewMode ? (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 10, marginBottom: 10 }}>
@@ -938,7 +952,7 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'start', position: 'relative', zIndex: 5 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* 2. DIAGNÓSTICO CLÍNICO */}
-              <SectionCard icon={Stethoscope} title="2. Diagnóstico Clínico" color="#3b82f6" zIndex={40}>
+              <SectionCard icon={Stethoscope} title="2. Diagnóstico Clínico" tone="primary" zIndex={40}>
                 <div style={{ marginBottom: 10 }}>
                   {isViewMode ? (
                     <ReadOnlyField label="Diagnóstico Principal Descriptivo (Texto Libre Opcional)" value={formData.dxPrincipal} />
@@ -959,14 +973,14 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                         <input value={searchTerm} onChange={handleSearchCie10} onFocus={() => setShowSuggestions(true)}
                           placeholder={secondaryCodes.length >= 5 && formData.dxCie10 ? 'Máximo 6 diagnósticos (1 principal + 5 sec) alcanzado' : 'Ej. J18 - Neumonía o \'cólera\''}
                           disabled={secondaryCodes.length >= 5 && !!formData.dxCie10} autoComplete="off"
-                          style={{ width: '100%', background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '7px 11px 7px 32px', color: 'var(--text-primary)', fontFamily: 'var(--font)', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box', opacity: (secondaryCodes.length >= 5 && formData.dxCie10) ? 0.5 : 1 }} />
+                          style={{ width: '100%', background: 'var(--surface-input)', border: '1px solid var(--border-light)', borderRadius: 8, padding: '8px 11px 8px 32px', color: 'var(--text-primary)', fontFamily: 'var(--font)', fontSize: '0.84rem', outline: 'none', boxSizing: 'border-box', opacity: (secondaryCodes.length >= 5 && formData.dxCie10) ? 0.5 : 1 }} />
                       </div>
                       {showSuggestions && suggestions.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 99999, background: 'var(--bg-color)', border: '1px solid #3b82f6', borderRadius: 8, maxHeight: 200, overflowY: 'auto', marginTop: 4, boxShadow: '0 16px 48px rgba(0,0,0,0.85)' }}>
+                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 99999, background: 'var(--surface-popover)', border: '1px solid var(--accent-border)', borderRadius: 10, maxHeight: 200, overflowY: 'auto', marginTop: 4, boxShadow: 'var(--shadow-high)' }}>
                           {suggestions.map((item, idx) => (
                             <div key={idx} onMouseDown={(e) => { e.preventDefault(); handleSelectCie10(item); }}
-                              style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '0.82rem', borderBottom: idx < suggestions.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}
-                              onMouseOver={e => e.currentTarget.style.background = 'rgba(59,130,246,0.15)'}
+                              style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--text-primary)', borderBottom: idx < suggestions.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}
+                              onMouseOver={e => e.currentTarget.style.background = 'var(--accent-dim)'}
                               onMouseOut={e => e.currentTarget.style.background = 'transparent'}>
                               <strong>{item.code}</strong> — {item.desc}
                             </div>
@@ -980,24 +994,24 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                   {(formData.dxCie10 || secondaryCodes.length > 0) && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
                       {formData.dxCie10 && (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: 8, padding: '8px 12px' }}>
-                          <div style={{ color: 'var(--text-primary)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ background: '#3b82f6', color: '#fff', fontSize: '0.6rem', fontWeight: 800, padding: '1px 5px', borderRadius: 3, letterSpacing: '0.05em' }}>PRINCIPAL</span>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--tone-info-bg)', border: '1px solid var(--tone-info-border)', borderRadius: 8, padding: '8px 12px' }}>
+                          <div style={{ color: 'var(--text-primary)', fontSize: '0.84rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ background: 'var(--accent-solid)', color: '#ffffff', fontSize: '0.6rem', fontWeight: 800, padding: '2px 6px', borderRadius: 4, letterSpacing: '0.05em' }}>PRINCIPAL</span>
                             <span><strong>{formData.dxCie10}</strong> - {cie10Data.find(c => c.code === formData.dxCie10)?.desc || ''}</span>
                           </div>
                           {!isViewMode && (
-                            <button type="button" onClick={() => removeDiagnosis(formData.dxCie10)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', display: 'flex' }}><X size={14} /></button>
+                            <button type="button" onClick={() => removeDiagnosis(formData.dxCie10)} aria-label="Quitar diagnóstico principal" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex' }}><X size={14} /></button>
                           )}
                         </div>
                       )}
                       {secondaryCodes.map((code, i) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '7px 11px' }}>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '7px 11px' }}>
                           <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span style={{ background: 'var(--border-light)', color: 'var(--text-muted)', fontSize: '0.6rem', fontWeight: 700, padding: '1px 5px', borderRadius: 3, letterSpacing: '0.05em' }}>SECUNDARIO</span>
+                            <span style={{ background: 'var(--tone-neutral-bg)', color: 'var(--tone-neutral-text)', border: '1px solid var(--tone-neutral-border)', fontSize: '0.6rem', fontWeight: 700, padding: '1px 6px', borderRadius: 4, letterSpacing: '0.05em' }}>SECUNDARIO</span>
                             <span><strong>{code}</strong> - {cie10Data.find(c => c.code === code)?.desc || ''}</span>
                           </div>
                           {!isViewMode && (
-                            <button type="button" onClick={() => removeDiagnosis(code)} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex' }}><X size={12} /></button>
+                            <button type="button" onClick={() => removeDiagnosis(code)} aria-label="Quitar diagnóstico secundario" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex' }}><X size={12} /></button>
                           )}
                         </div>
                       ))}
@@ -1015,7 +1029,7 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* 4. REQUERIMIENTOS CLÍNICOS */}
-              <SectionCard icon={Activity} title="4. Requerimientos Clínicos" color="#10b981" zIndex={35}>
+              <SectionCard icon={Activity} title="4. Requerimientos Clínicos" tone="success" zIndex={35}>
                 {isViewMode ? (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
@@ -1038,17 +1052,17 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                               const isProtector = item === 'Aislamiento protector';
                               let bg, color, border;
                               if (isContact || isGotitas || isAereo) {
-                                bg = 'rgba(245,158,11,0.15)';
-                                color = '#f59e0b';
-                                border = 'rgba(245,158,11,0.5)';
+                                bg = 'var(--tone-warning-bg)';
+                                color = 'var(--tone-warning-text)';
+                                border = 'var(--tone-warning-border)';
                               } else if (isProtector) {
-                                bg = 'rgba(239,68,68,0.15)';
-                                color = '#ef4444';
-                                border = 'rgba(239,68,68,0.5)';
+                                bg = 'var(--tone-danger-bg)';
+                                color = 'var(--tone-danger-text)';
+                                border = 'var(--tone-danger-border)';
                               } else {
-                                bg = 'rgba(100,116,139,0.15)';
-                                color = '#94a3b8';
-                                border = 'rgba(100,116,139,0.4)';
+                                bg = 'var(--tone-neutral-bg)';
+                                color = 'var(--tone-neutral-text)';
+                                border = 'var(--tone-neutral-border)';
                               }
                               return (
                                 <span key={i} style={{
@@ -1056,7 +1070,7 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                                   fontSize: '0.78rem', background: bg, color, border: `1px solid ${border}`,
                                   display: 'inline-flex', alignItems: 'center', gap: '3px',
                                 }}>
-                                  <span style={isProtector ? { filter: 'grayscale(1) sepia(1) saturate(20) hue-rotate(330deg)' } : {}}>
+                                  <span>
                                     {(isContact || isGotitas || isAereo) ? '⚠️' : isProtector ? '🛡️' : 'ℹ️'}
                                   </span>
                                   {' '}{item}
@@ -1064,16 +1078,16 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                               );
                             })
                           ) : (
-                            <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontStyle: 'italic' }}>Sin precauciones especiales</span>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>Sin precauciones especiales</span>
                           )}
                         </div>
                       </div>
                       <div>
                         <FieldLabel>Programas / Convenios Especiales</FieldLabel>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '6px 12px', background: 'rgba(0,0,0,0.2)', borderRadius: 8, border: '1px solid var(--border-subtle)', minHeight: 20 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', padding: '6px 12px', background: 'var(--surface-inset)', borderRadius: 8, border: '1px solid var(--border-subtle)', minHeight: 20 }}>
                           {[{ key: 'hodom', label: 'HODOM' }, { key: 'trr', label: 'TRR' }, { key: 'hfc', label: 'Traslado HFC' }, { key: 'ugcc', label: 'Traslado UGCC' }].map(({ key, label }) => (
                             formData[key] ? (
-                              <span key={key} style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', borderRadius: 20, padding: '2px 8px', fontSize: '0.74rem', color: '#10b981', fontWeight: 600 }}>
+                              <span key={key} style={{ background: 'var(--tone-success-bg)', border: '1px solid var(--tone-success-border)', borderRadius: 20, padding: '2px 8px', fontSize: '0.74rem', color: 'var(--tone-success-text)', fontWeight: 700 }}>
                                 ✓ {label}
                               </span>
                             ) : null
@@ -1127,14 +1141,14 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, position: 'relative', zIndex: 1 }}>
             {/* 5. REGISTRO DE EVOLUCIONES CLÍNICAS */}
             {patientData && (
-              <SectionCard icon={Activity} title="5. Registro de Evolución Clínica" color="#a855f7" zIndex={25}>
+              <SectionCard icon={Activity} title="5. Registro de Evolución Clínica" tone="violet" zIndex={25}>
                 {!isViewMode && (
                   <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
                     <textarea value={evolNote} onChange={e => setEvolNote(e.target.value)}
                       placeholder="Registrar evolución clínica, observaciones..."
-                      rows={2} style={{ flex: 1, background: 'var(--inset-bg)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10, color: 'var(--text-primary)', fontFamily: 'var(--font)', fontSize: '0.82rem', outline: 'none', resize: 'vertical' }} />
+                      rows={2} style={{ flex: 1, background: 'var(--surface-input)', border: '1px solid var(--border-light)', borderRadius: 8, padding: 10, color: 'var(--text-primary)', fontFamily: 'var(--font)', fontSize: '0.84rem', outline: 'none', resize: 'vertical' }} />
                     <button type="button" onClick={addEvolution}
-                      style={{ background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.4)', borderRadius: 8, padding: '0 14px', color: '#a855f7', fontWeight: 700, cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      style={{ background: 'var(--tone-violet-bg)', border: '1px solid var(--tone-violet-border)', borderRadius: 8, padding: '0 14px', color: 'var(--tone-violet-text)', fontWeight: 700, cursor: 'pointer', fontSize: '0.8rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
                       + Registrar
                     </button>
                   </div>
@@ -1142,15 +1156,15 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 180, overflowY: 'auto' }}>
                   {evolutions.length === 0 && <div style={{ color: 'var(--text-muted)', fontSize: '0.78rem', fontStyle: 'italic', padding: '4px 0' }}>Sin registros de evolución aún.</div>}
                   {evolutions.map(ev => (
-                    <div key={ev.id} style={{ background: 'rgba(168,85,247,0.06)', border: '1px solid rgba(168,85,247,0.15)', borderRadius: 8, padding: '8px 12px', position: 'relative' }}>
+                    <div key={ev.id} style={{ background: 'var(--tone-violet-bg)', border: '1px solid var(--tone-violet-border)', borderRadius: 8, padding: '8px 12px', position: 'relative' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#a855f7', boxShadow: '0 0 4px rgba(168,85,247,0.6)' }} />
-                          <span style={{ fontSize: '0.68rem', color: '#a855f7', fontWeight: 700 }}>{ev.timestamp}</span>
+                          <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--tone-violet-text)' }} />
+                          <span style={{ fontSize: '0.68rem', color: 'var(--tone-violet-text)', fontWeight: 700 }}>{ev.timestamp}</span>
                         </div>
-                        <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)', background: 'var(--border-subtle)', padding: '1px 6px', borderRadius: 20 }}>{ev.user}{ev.role ? ' · ' + ev.role : ''}</span>
+                        <span style={{ fontSize: '0.66rem', color: 'var(--text-secondary)', background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', padding: '1px 7px', borderRadius: 20 }}>{ev.user}{ev.role ? ' · ' + ev.role : ''}</span>
                       </div>
-                      <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>{ev.note}</p>
+                      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>{ev.note}</p>
                     </div>
                   ))}
                 </div>
@@ -1162,18 +1176,18 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
 
         {/* Footer */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, paddingTop: 6, paddingBottom: 20 }}>
-          {onRequestIC && (isViewMode || isEditMode) && !isVisor && (
+          {onRequestIC && (isViewMode || isEditMode) && canRequestIC && (
             <button type="button" className="glass-button"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(234,179,8,0.15)', color: '#eab308', border: '1px solid rgba(234,179,8,0.4)', padding: '8px 16px', fontSize: '0.82rem' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)', padding: '8px 16px', fontSize: '0.82rem' }}
               onClick={onRequestIC}>
               <Stethoscope size={14} /> Solicitar Interconsulta
             </button>
           )}
           {isViewMode ? (
             <>
-              {onSwitchToEdit && !isVisor && (
+              {onSwitchToEdit && canEditWaiting && (
                 <button type="button" className="glass-button primary"
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(59,130,246,0.15)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.4)', boxShadow: '0 0 10px rgba(59,130,246,0.1)', padding: '8px 16px', fontSize: '0.82rem' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', fontSize: '0.82rem' }}
                   onClick={onSwitchToEdit}>
                   ✏️ Editar Solicitud
                 </button>
@@ -1182,20 +1196,20 @@ export default function SolicitudForm({ onSubmit, editingPatient, viewingPatient
             </>
           ) : isEditMode ? (
             <>
-              {onClose && <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem', opacity: isSaving ? 0.5 : 1 }}>Cancelar</button>}
-              <button type="submit" className="glass-button primary" disabled={isSaving} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, #0ea5e9, #2563eb)', padding: '8px 16px', fontSize: '0.82rem', opacity: isSaving ? 0.7 : 1, cursor: isSaving ? 'wait' : 'pointer' }}>
-                <Send size={14} /> {isSaving ? 'Guardando en Servidor...' : 'Guardar Cambios'}
+              {onClose && <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem' }}>Cancelar</button>}
+              <button type="submit" className="glass-button primary" disabled={isSaving} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', fontSize: '0.82rem', cursor: isSaving ? 'wait' : 'pointer' }}>
+                <Send size={14} /> {isSaving ? 'Guardando en Servidor…' : 'Guardar Cambios'}
               </button>
             </>
           ) : (
             <>
               {onClose ? (
-                <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem', opacity: isSaving ? 0.5 : 1 }}>Cancelar</button>
+                <button type="button" className="glass-button" onClick={onClose} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem' }}>Cancelar</button>
               ) : (
-                <button type="button" className="glass-button" onClick={() => window.history.back()} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem', opacity: isSaving ? 0.5 : 1 }}>Cancelar</button>
+                <button type="button" className="glass-button" onClick={() => window.history.back()} disabled={isSaving} style={{ padding: '8px 16px', fontSize: '0.82rem' }}>Cancelar</button>
               )}
-              <button type="submit" className="glass-button primary" disabled={isSaving} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg, #06b6d4, #0891b2)', padding: '8px 16px', fontSize: '0.82rem', opacity: isSaving ? 0.7 : 1, cursor: isSaving ? 'wait' : 'pointer' }}>
-                <Send size={14} /> {isSaving ? 'Guardando en Servidor...' : 'Enviar Solicitud Segura'}
+              <button type="submit" className="glass-button primary" disabled={isSaving} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 18px', fontSize: '0.82rem', cursor: isSaving ? 'wait' : 'pointer' }}>
+                <Send size={14} /> {isSaving ? 'Guardando en Servidor…' : 'Enviar Solicitud Segura'}
               </button>
             </>
           )}

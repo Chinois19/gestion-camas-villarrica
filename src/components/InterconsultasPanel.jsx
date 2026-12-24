@@ -2,9 +2,10 @@ import { useState, useMemo } from 'react';
 import { Stethoscope, Clock, Search, AlertTriangle, Users, Eye } from 'lucide-react';
 import { matchesSearch as matchUtils } from '../utils/search';
 import ViewInterconsultaModal from './ViewInterconsultaModal';
+import { getPermissions } from '../utils/permissions';
 
 export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDone, userRole }) {
-  const isVisor = userRole === 'visor';
+  const canResolveIC = getPermissions(userRole).resolve_ic;
   const [filterSpecialty, setFilterSpecialty] = useState('todos');
   const [filterStatus, setFilterStatus] = useState('pendientes');
   const [filterPriorizacion, setFilterPriorizacion] = useState('todas');
@@ -120,24 +121,20 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
     return matchesStatus && matchesSpecialty && matchesPriorizacion && matchesSearchVal;
   });
 
-  const groupedICs = filteredICs.reduce((acc, ic) => {
-    if (!acc[ic.especialidadDestino]) acc[ic.especialidadDestino] = [];
-    acc[ic.especialidadDestino].push(ic);
-    return acc;
-  }, {});
+  const groupedICs = Object.groupBy(filteredICs, (ic) => ic.especialidadDestino);
 
   /* ── Badge de estado ── usa variables de tema ─────────────── */
   const getStatusBadge = (estado) => {
     const base = { padding: '5px 12px', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 700, border: '1px solid' };
     if (estado === 'pendiente')
-      return <span style={{ ...base, background: 'rgba(245,158,11,0.15)', color: 'var(--color-warn, #b45309)', borderColor: 'rgba(245,158,11,0.35)' }}>En Espera</span>;
+      return <span style={{ ...base, background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', borderColor: 'var(--tone-warning-border)' }}>En Espera</span>;
     if (estado === 'realizada')
-      return <span style={{ ...base, background: 'rgba(37,99,235,0.12)', color: 'var(--accent)', borderColor: 'var(--accent-border)' }}>Atención Realizada</span>;
+      return <span style={{ ...base, background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', borderColor: 'var(--tone-info-border)' }}>Atención Realizada</span>;
     if (estado === 'no_pertinente')
-      return <span style={{ ...base, background: 'rgba(249,115,22,0.12)', color: 'var(--color-warn, #c2410c)', borderColor: 'rgba(249,115,22,0.3)' }}>Desestimada</span>;
+      return <span style={{ ...base, background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', borderColor: 'var(--tone-warning-border)' }}>Desestimada</span>;
     if (estado === 'eliminada')
-      return <span style={{ ...base, background: 'rgba(239,68,68,0.12)', color: '#dc2626', borderColor: 'rgba(239,68,68,0.3)' }}>Eliminada</span>;
-    return <span style={{ ...base, background: 'var(--glass-3)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}>{estado}</span>;
+      return <span style={{ ...base, background: 'var(--tone-danger-bg)', color: 'var(--tone-danger-text)', borderColor: 'var(--tone-danger-border)' }}>Eliminada</span>;
+    return <span style={{ ...base, background: 'var(--surface-inset)', color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }}>{estado}</span>;
   };
 
   return (
@@ -154,15 +151,15 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
             sub: null,
           },
           {
-            icon: <Clock size={32} color="var(--color-warn, #b45309)" />,
-            iconBg: 'rgba(245,158,11,0.12)',
+            icon: <Clock size={32} color="var(--tone-warning-text)" />,
+            iconBg: 'var(--tone-warning-bg)',
             label: 'TIEMPO PROMEDIO GENERAL',
             value: formatWaitTime(avgWaitMinutes),
             sub: null,
           },
           {
-            icon: <AlertTriangle size={32} color="#dc2626" />,
-            iconBg: 'rgba(239,68,68,0.12)',
+            icon: <AlertTriangle size={32} color="var(--tone-danger-text)" />,
+            iconBg: 'var(--tone-danger-bg)',
             label: `MAYOR DEMORA (${topSpecialty.name})`,
             value: formatWaitTime(topSpecialty.wait),
             sub: `${topSpecialty.count} paciente(s)`,
@@ -275,7 +272,7 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
                           <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{ic.floor} — {ic.sector} — Hab. {ic.roomId} — Cama {ic.bedId}</div>
                         </td>
                         <td style={{ padding: '10px 16px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-warn, #b45309)', fontWeight: 700, fontSize: '0.9rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--tone-warning-text)', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>
                             <Clock size={15} />
                             {ic.estado === 'pendiente' ? formatWaitTime(calculateWaitTimeMinutes(ic.solicitadaAt)) : '—'}
                           </div>
@@ -285,15 +282,15 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
                           <div style={{ color: 'var(--text-secondary)', fontSize: '0.78rem' }}>{new Date(ic.solicitadaAt).toLocaleString('es-CL')}</div>
                         </td>
                         <td style={{ padding: '10px 16px', maxWidth: '280px' }}>
-                          <div style={{ background: 'var(--glass-3)', padding: '6px 10px', borderRadius: '8px', color: 'var(--text-primary)', fontSize: '0.88rem', lineHeight: '1.4' }}>
+                          <div style={{ background: 'var(--surface-inset)', border: '1px solid var(--border-subtle)', padding: '6px 10px', borderRadius: '8px', color: 'var(--text-primary)', fontSize: '0.88rem', lineHeight: '1.4' }}>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '4px' }}>
                               <strong style={{ color: 'var(--accent)' }}>{ic.tipoRequerimiento}</strong>
                               {ic.priorizacion && (
                                 <span style={{
                                   fontSize: '0.62rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px', letterSpacing: '0.05em',
-                                  background: ic.priorizacion === 'URGENTE' ? 'rgba(239,68,68,0.14)' : 'var(--accent-dim)',
-                                  color: ic.priorizacion === 'URGENTE' ? '#dc2626' : 'var(--accent)',
-                                  border: `1px solid ${ic.priorizacion === 'URGENTE' ? 'rgba(239,68,68,0.3)' : 'var(--accent-border)'}`
+                                  background: ic.priorizacion === 'URGENTE' ? 'var(--tone-danger-bg)' : 'var(--accent-dim)',
+                                  color: ic.priorizacion === 'URGENTE' ? 'var(--tone-danger-text)' : 'var(--accent)',
+                                  border: `1px solid ${ic.priorizacion === 'URGENTE' ? 'var(--tone-danger-border)' : 'var(--accent-border)'}`
                                 }}>
                                   {ic.priorizacion}
                                 </span>
@@ -319,18 +316,18 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
                             >
                               <Eye size={13} /> Ver Detalle
                             </button>
-                            {ic.estado === 'pendiente' && !isVisor && (
+                            {ic.estado === 'pendiente' && canResolveIC && (
                               <>
                                 <button
                                   className="glass-button"
-                                  style={{ width: '136px', fontSize: '0.8rem', padding: '6px 12px', background: 'rgba(37,99,235,0.12)', borderColor: 'var(--accent-border)', color: 'var(--accent)' }}
+                                  style={{ width: '136px', fontSize: '0.8rem', padding: '6px 12px', background: 'var(--tone-info-bg)', borderColor: 'var(--tone-info-border)', color: 'var(--tone-info-text)' }}
                                   onClick={() => openResolveModal(ic, 'realizada')}
                                 >
                                   Atención Realizada
                                 </button>
                                 <button
                                   className="glass-button"
-                                  style={{ width: '136px', fontSize: '0.8rem', padding: '6px 12px', background: 'rgba(249,115,22,0.10)', borderColor: 'rgba(249,115,22,0.35)', color: 'var(--color-warn, #c2410c)' }}
+                                  style={{ width: '136px', fontSize: '0.8rem', padding: '6px 12px', background: 'var(--tone-warning-bg)', borderColor: 'var(--tone-warning-border)', color: 'var(--tone-warning-text)' }}
                                   onClick={() => openResolveModal(ic, 'no_pertinente')}
                                 >
                                   Desestima
@@ -351,9 +348,10 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
 
       {/* ── Modal de resolución ───────────────────────────────── */}
       {resolvingIC && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.75)', backdropFilter: 'blur(8px)', zIndex: 4000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="glass-panel" style={{ width: 'min(90vw,520px)', padding: '32px', boxShadow: 'var(--shadow-high)' }}>
-            <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
+        <div className="modal-overlay" style={{ zIndex: 4000 }}>
+          <div className="modal-content glass-panel" style={{ width: 'min(90vw,520px)' }}>
+            <div style={{ padding: '28px 32px' }}>
+            <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px', marginTop: 0 }}>
               {resolvingState === 'realizada' ? 'Atención Realizada' : 'Desestimar IC'}
             </h3>
             <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
@@ -362,7 +360,7 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
             <form onSubmit={handleResolveSubmit}>
               <div style={{ marginBottom: '28px' }}>
                 <label style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
-                  Observaciones Obligatorias <span style={{ color: '#ef4444' }}>*</span>
+                  Observaciones Obligatorias <span style={{ color: 'var(--tone-danger-text)' }}>*</span>
                 </label>
                 <textarea
                   rows={4}
@@ -384,12 +382,12 @@ export default function InterconsultasPanel({ bedsData, waitingList, onMarkICDon
                   type="submit"
                   disabled={observaciones.trim() === ''}
                   className="glass-button primary"
-                  style={{ opacity: observaciones.trim() === '' ? 0.5 : 1, cursor: observaciones.trim() === '' ? 'not-allowed' : 'pointer' }}
                 >
                   Confirmar y Guardar
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}

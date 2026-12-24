@@ -50,34 +50,29 @@
 .filter-tag {
   padding: 6px 14px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.filter-tag:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
 }
 
 .filter-tag.active {
-  background: rgba(0, 240, 255, 0.1);
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-}
-
-body.theme-light .filter-tag {
-  background: rgba(255, 255, 255, 0.7);
-  border: 1.5px solid rgba(13, 21, 38, 0.10);
-  color: #4a5568;
-}
-
-body.theme-light .filter-tag.active {
-  background: rgba(79, 70, 229, 0.10);
-  border-color: rgba(79, 70, 229, 0.35);
-  color: #4f46e5;
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+  color: var(--accent);
 }
 
 .um-table-container {
-  overflow: hidden;
+  overflow-x: auto;
+  overscroll-behavior: contain;
   padding: 0 !important;
 }
 
@@ -89,39 +84,24 @@ body.theme-light .filter-tag.active {
 
 .um-table th {
   padding: 16px 24px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--glass-border);
-  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-inset);
 }
 
 .um-table td {
   padding: 16px 24px;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
   color: var(--text-primary);
 }
 
-.um-table tr:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-body.theme-light .um-table th {
-  background: rgba(241, 245, 251, 0.7);
-  color: #475569;
-  border-bottom-color: rgba(13, 21, 38, 0.08);
-}
-
-body.theme-light .um-table td {
-  color: #0d1526;
-  border-bottom-color: rgba(13, 21, 38, 0.06);
-}
-
-body.theme-light .um-table tr:hover {
-  background: rgba(79, 70, 229, 0.03);
+.um-table tbody tr:hover {
+  background: var(--surface-hover);
 }
 
 .user-cell {
@@ -134,8 +114,8 @@ body.theme-light .um-table tr:hover {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent-color), #7c3aed);
-  color: black;
+  background: var(--accent-solid);
+  color: var(--accent-on-solid);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -159,7 +139,7 @@ body.theme-light .um-table tr:hover {
 }
 
 .user-code {
-  background: rgba(0, 240, 255, 0.05);
+  background: var(--accent-dim);
   color: var(--accent-color);
   padding: 4px 8px;
   border-radius: 6px;
@@ -180,31 +160,16 @@ body.theme-light .um-table tr:hover {
 .role-badge.admin,
 .role-badge.superadmin,
 .role-badge.administrador {
-  background: rgba(124, 58, 237, 0.12);
-  color: #a78bfa;
-  border: 1px solid rgba(124, 58, 237, 0.28);
+  background: var(--tone-violet-bg);
+  color: var(--tone-violet-text);
+  border: 1px solid var(--tone-violet-border);
 }
 
 .role-badge.viewer,
 .role-badge.visor {
-  background: rgba(0, 240, 255, 0.1);
-  color: var(--accent-color);
-  border: 1px solid rgba(0, 240, 255, 0.2);
-}
-
-body.theme-light .role-badge.admin,
-body.theme-light .role-badge.superadmin,
-body.theme-light .role-badge.administrador {
-  background: rgba(109, 40, 217, 0.08);
-  color: #7c3aed;
-  border-color: rgba(109, 40, 217, 0.2);
-}
-
-body.theme-light .role-badge.viewer,
-body.theme-light .role-badge.visor {
-  background: rgba(79, 70, 229, 0.08);
-  color: #4f46e5;
-  border-color: rgba(79, 70, 229, 0.2);
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
 }
 
 .status-indicator {
@@ -222,8 +187,7 @@ body.theme-light .role-badge.visor {
 }
 
 .status-indicator.active::before {
-  background: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
+  background: var(--status-available);
 }
 
 .action-buttons {
@@ -232,77 +196,28 @@ body.theme-light .role-badge.visor {
 }
 
 .action-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--glass-border);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-light);
   color: var(--text-secondary);
+  min-width: 32px;
+  min-height: 32px;
   padding: 6px;
   border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .action-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--surface-hover);
+  color: var(--accent);
+  border-color: var(--accent-border);
 }
 
 .action-btn.delete:hover {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  border-color: rgba(239, 68, 68, 0.2);
-}
-
-body.theme-light .action-btn {
-  background: rgba(241, 245, 251, 0.8);
-  border: 1.5px solid rgba(13, 21, 38, 0.08);
-  color: #64748b;
-}
-
-body.theme-light .action-btn:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(79, 70, 229, 0.25);
-  color: #4f46e5;
-}
-
-body.theme-light .action-btn.delete:hover {
-  background: rgba(220, 38, 38, 0.08);
-  color: #dc2626;
-  border-color: rgba(220, 38, 38, 0.2);
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.modal-body {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-select.glass-input {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 40px;
-}
-
-select.glass-input option {
-  background: #1a1a1a;
-  color: white;
-}
-
-body.theme-light select.glass-input {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-
-body.theme-light select.glass-input option {
-  background: #ffffff;
-  color: #0d1526;
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-text);
+  border-color: var(--tone-danger-border);
 }

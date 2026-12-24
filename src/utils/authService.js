@@ -1,7 +1,7 @@
-import { 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut, 
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
   updatePassword
 } from 'firebase/auth';
 import { initializeApp, deleteApp } from 'firebase/app';
@@ -73,7 +73,7 @@ export function findUserProfileInList(usersList, loginInput, canonicalEmail) {
   const cleanLogin = String(loginInput || '').trim().toLowerCase();
   const cleanUsername = cleanLogin.split('@')[0];
   const email = canonicalEmail || formatAuthEmail(loginInput);
-  const reversed = [...usersList].reverse();
+  const reversed = usersList.toReversed();
 
   // 1. Prioridad máxima: Coincidencia exacta por username (evita colisiones por prefijo de correo)
   const byUsername = reversed.find(u => {
@@ -122,9 +122,9 @@ export async function authenticateUser(loginInput, rawPassword) {
 
     if (!firebaseUser) {
       if (
-        authError.code === 'auth/user-not-found' || 
+        authError.code === 'auth/user-not-found' ||
         authError.code === 'auth/wrong-password' ||
-        authError.code === 'auth/invalid-credential' || 
+        authError.code === 'auth/invalid-credential' ||
         authError.code === 'auth/invalid-email'
       ) {
         throw new Error('Usuario o contraseña incorrectos', { cause: authError });
@@ -205,7 +205,7 @@ async function getCandidatePasswordsForUser(usernameKey) {
     for (const snap of [backupSnap, usersSnap]) {
       if (snap && snap.exists()) {
         const list = snap.data()?.data || [];
-        for (const u of [...list].reverse()) {
+        for (const u of (Array.isArray(list) ? list : []).toReversed()) {
           const uName = String(u?.username || '').trim().toLowerCase();
           if ((uName === normalizedKey || formatAuthEmail(uName) === `${normalizedKey}@hospitalvillarrica.cl`) && u?.password) {
             candidates.add(String(u.password));

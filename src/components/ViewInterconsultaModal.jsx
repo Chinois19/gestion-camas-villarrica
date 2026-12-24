@@ -119,7 +119,7 @@ export default function ViewInterconsultaModal({ ic, onClose }) {
             {/* Requirement Box */}
             <div className="ic-view-req-box">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <Activity size={16} color="#a855f7" />
+                <Activity size={16} color="var(--tone-violet-text)" />
                 <span className="ic-view-label" style={{ marginBottom: 0, fontWeight: 750, color: 'var(--text-secondary)' }}>
                   Tipo de Requerimiento
                 </span>
@@ -163,8 +163,8 @@ export default function ViewInterconsultaModal({ ic, onClose }) {
             {/* Se Solicita Específicamente */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                <AlertCircle size={14} color="#a855f7" />
-                <span className="ic-view-label" style={{ color: '#a855f7' }}>
+                <AlertCircle size={14} color="var(--tone-violet-text)" />
+                <span className="ic-view-label" style={{ color: 'var(--tone-violet-text)' }}>
                   Se Solicita Específicamente
                 </span>
               </div>
@@ -185,7 +185,7 @@ export default function ViewInterconsultaModal({ ic, onClose }) {
                     <span style={{
                       fontSize: '0.8rem',
                       fontWeight: 700,
-                      color: ic.estado === 'realizada' ? '#22c55e' : ic.estado === 'no_pertinente' ? '#f97316' : '#ef4444'
+                      color: ic.estado === 'realizada' ? 'var(--tone-success-text)' : ic.estado === 'no_pertinente' ? 'var(--tone-warning-text)' : 'var(--tone-danger-text)'
                     }}>
                       {ic.estado === 'realizada' ? 'Atención Realizada' : ic.estado === 'no_pertinente' ? 'Desestimada' : 'Eliminada'}
                     </span>
@@ -208,16 +208,7 @@ export default function ViewInterconsultaModal({ ic, onClose }) {
 
         {/* Footer */}
         <div className="ic-view-footer">
-          <button onClick={onClose} className="glass-button primary" style={{
-            padding: '10px 24px',
-            background: 'var(--accent-color, #a855f7)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '8px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            fontSize: '0.9rem'
-          }}>
+          <button onClick={onClose} className="glass-button primary" style={{ padding: '10px 24px', fontSize: '0.9rem' }}>
             Cerrar Detalle
           </button>
         </div>

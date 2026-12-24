@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
-import { Layers, Plus, Edit2, Trash2, Home, Map, MapPin, Bed, Save, X, Settings, Check } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Layers, Plus, Edit2, Trash2, Home, Map, MapPin, Bed, Save, X, Settings, Check, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
+
+const MAX_DEIS_BEDS = 125;
+
+// Limpia caracteres prohibidos en IDs de documento de Firestore (especialmente '/')
+const sanitizeFirestoreSegment = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/[\\/]+/g, '-')
+    .replace(/\s+/g, ' ');
 
 export default function InfrastructureManagement({ bedsData, setBedsData }) {
   const [selectedFloor, setSelectedFloor] = useState(null);
@@ -21,12 +30,28 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
 
   const bedTypes = ['UCI', 'UTI', 'Cuidados Medios', 'Cuidados Básicos', 'GINE/PUERPERIO', 'Neonatología', 'Infantil'];
 
+  // Conteo real de camas DEIS registradas en el establecimiento
+  const totalDeisBeds = useMemo(() => {
+    let total = 0;
+    Object.values(bedsData || {}).forEach(floor => {
+      if (!floor || typeof floor !== 'object' || Array.isArray(floor)) return;
+      Object.values(floor).forEach(rooms => {
+        if (!Array.isArray(rooms)) return;
+        rooms.forEach(room => {
+          total += (room.beds || []).length;
+        });
+      });
+    });
+    return total;
+  }, [bedsData]);
+
   // --- Actions ---
 
   const handleAddFloor = (e) => {
     e.preventDefault();
-    if (!newFloorName.trim()) return;
-    const floorKey = newFloorName.trim().toLowerCase().replace(/\s+/g, '');
+    const cleaned = sanitizeFirestoreSegment(newFloorName);
+    if (!cleaned) return;
+    const floorKey = cleaned.toLowerCase().replace(/\s+/g, '');
     if (bedsData[floorKey]) {
       toast.error('El piso ya existe');
       return;
@@ -34,7 +59,7 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
     const updated = JSON.parse(JSON.stringify(bedsData));
     updated[floorKey] = {};
     setBedsData(updated);
-    toast.success(`Piso "${newFloorName.trim()}" agregado`);
+    toast.success(`Piso "${cleaned}" agregado`);
     setNewFloorName('');
     setIsAddingFloor(false);
     setSelectedFloor(floorKey);
@@ -44,8 +69,9 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
 
   const handleAddWing = (e) => {
     e.preventDefault();
-    if (!newWingName.trim() || !selectedFloor) return;
-    const wingKey = newWingName.trim().toLowerCase();
+    const cleaned = sanitizeFirestoreSegment(newWingName);
+    if (!cleaned || !selectedFloor || !bedsData?.[selectedFloor]) return;
+    const wingKey = cleaned.toLowerCase();
     if (bedsData[selectedFloor][wingKey]) {
       toast.error('El ala ya existe en este piso');
       return;
@@ -53,7 +79,7 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
     const updated = JSON.parse(JSON.stringify(bedsData));
     updated[selectedFloor][wingKey] = [];
     setBedsData(updated);
-    toast.success(`Ala "${newWingName.trim()}" agregada`);
+    toast.success(`Ala "${cleaned}" agregada`);
     setNewWingName('');
     setIsAddingWing(false);
     setSelectedWing(wingKey);
@@ -62,20 +88,21 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
 
   const handleAddRoom = (e) => {
     e.preventDefault();
-    if (!newRoomId.trim() || !selectedFloor || !selectedWing) return;
-    const roomExists = bedsData[selectedFloor][selectedWing].some(r => r.roomId === newRoomId.trim());
+    const cleanedRoomId = sanitizeFirestoreSegment(newRoomId);
+    if (!cleanedRoomId || !selectedFloor || !selectedWing || !bedsData?.[selectedFloor]?.[selectedWing]) return;
+    const roomExists = bedsData[selectedFloor][selectedWing].some(r => String(r.roomId).toLowerCase() === cleanedRoomId.toLowerCase());
     if (roomExists) {
       toast.error('La habitación ya existe en esta ala');
       return;
     }
     const updated = JSON.parse(JSON.stringify(bedsData));
     updated[selectedFloor][selectedWing].push({
-      roomId: newRoomId.trim(),
+      roomId: cleanedRoomId,
       roomType: selectedWing.charAt(0).toUpperCase() + selectedWing.slice(1),
       beds: []
     });
     setBedsData(updated);
-    toast.success(`Habitación "${newRoomId.trim()}" agregada`);
+    toast.success(`Habitación "${cleanedRoomId}" agregada`);
     setNewRoomId('');
     setIsAddingRoom(false);
     setSelectedRoom(updated[selectedFloor][selectedWing][updated[selectedFloor][selectedWing].length - 1]);
@@ -85,13 +112,42 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
     e.preventDefault();
     if (!selectedFloor || !selectedWing || !selectedRoom) return;
 
+    const cleanBedId = sanitizeFirestoreSegment(editingBed?.id);
+    if (!cleanBedId) {
+      toast.error('Debe ingresar un ID de cama válido.');
+      return;
+    }
+
+    if (isAddingBed && totalDeisBeds >= MAX_DEIS_BEDS) {
+      toast.error(`Límite normativo alcanzado (${MAX_DEIS_BEDS} camas DEIS). Los cupos de monitoreo post-alta como SAIP y Recuperación se gestionan en su módulo independiente (No DEIS).`);
+      return;
+    }
+
     const updated = JSON.parse(JSON.stringify(bedsData));
-    const wingData = updated[selectedFloor][selectedWing];
-    const roomIndex = wingData.findIndex(r => r.roomId === selectedRoom.roomId);
+    const wingData = updated?.[selectedFloor]?.[selectedWing];
+    if (!Array.isArray(wingData)) {
+      toast.error('La estructura del ala cambió por una actualización en tiempo real. Seleccione nuevamente el piso y ala.');
+      setEditingBed(null);
+      setIsAddingBed(false);
+      return;
+    }
+
+    const roomIndex = wingData.findIndex(r => String(r.roomId) === String(selectedRoom.roomId));
+    if (roomIndex === -1) {
+      toast.error('La habitación seleccionada ya no está disponible.');
+      setEditingBed(null);
+      setIsAddingBed(false);
+      return;
+    }
 
     if (isAddingBed) {
+      const duplicateBed = (wingData[roomIndex].beds || []).some(b => String(b.id).toLowerCase() === cleanBedId.toLowerCase());
+      if (duplicateBed) {
+        toast.error(`Ya existe una cama con ID "${cleanBedId}" en la habitación ${selectedRoom.roomId}.`);
+        return;
+      }
       const newBed = {
-        id: editingBed.id,
+        id: cleanBedId,
         type: editingBed.type,
         tag: editingBed.type,
         status: 'available',
@@ -100,10 +156,14 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
       };
       wingData[roomIndex].beds.push(newBed);
     } else {
-      const bedIndex = wingData[roomIndex].beds.findIndex(b => b.id === editingBed.id);
+      const bedIndex = wingData[roomIndex].beds.findIndex(b => String(b.id) === String(editingBed.id));
+      if (bedIndex === -1) {
+        toast.error('No se encontró la cama a editar.');
+        return;
+      }
       wingData[roomIndex].beds[bedIndex] = {
         ...wingData[roomIndex].beds[bedIndex],
-        id: editingBed.id,
+        id: cleanBedId,
         type: editingBed.type,
         tag: editingBed.type
       };
@@ -111,7 +171,7 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
 
     setBedsData(updated);
     setSelectedRoom(wingData[roomIndex]); // refresh
-    toast.success(isAddingBed ? `Cama "${editingBed.id}" agregada con éxito` : `Cama "${editingBed.id}" actualizada`);
+    toast.success(isAddingBed ? `Cama "${cleanBedId}" agregada con éxito` : `Cama "${cleanBedId}" actualizada`);
     setEditingBed(null);
     setIsAddingBed(false);
   };
@@ -219,15 +279,35 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
 
   return (
     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div className="glass-panel" style={{ padding: '24px' }}>
+      <div className="glass-panel" style={{ padding: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div className="avatar" style={{ background: 'var(--panel-bg)', color: 'var(--accent-color)', border: '1px solid var(--accent-color)' }}>
             <Settings size={24} />
           </div>
           <div>
-            <h2 className="text-gradient" style={{ fontSize: '1.5rem', fontWeight: 700 }}>Infraestructura y Planta Física</h2>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Configuración jerárquica de camas, salas, alas y pisos del establecimiento</p>
+            <h2 className="text-gradient" style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>Infraestructura y Planta Física (Camas DEIS)</h2>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '2px 0 0 0' }}>Configuración jerárquica de camas, salas, alas y pisos DEIS del establecimiento</p>
           </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+          <div style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '6px 14px',
+            borderRadius: '10px',
+            background: totalDeisBeds >= MAX_DEIS_BEDS ? 'var(--tone-warning-bg)' : 'var(--tone-info-bg)',
+            border: `1px solid ${totalDeisBeds >= MAX_DEIS_BEDS ? 'var(--tone-warning-border)' : 'var(--tone-info-border)'}`,
+            color: totalDeisBeds >= MAX_DEIS_BEDS ? 'var(--tone-warning-text)' : 'var(--tone-info-text)',
+            fontWeight: 800,
+            fontSize: '0.85rem'
+          }}>
+            <ShieldAlert size={16} />
+            <span>Dotación DEIS: {totalDeisBeds} / {MAX_DEIS_BEDS} camas</span>
+          </div>
+          <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+            Cupos de monitoreo post-alta (SAIP / Recuperación) operan aparte en módulo No DEIS
+          </span>
         </div>
       </div>
 
@@ -300,7 +380,7 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
                 </form>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto' }}>
-                {Object.keys(bedsData[selectedFloor]).map(wing => (
+                {Object.keys(bedsData?.[selectedFloor] || {}).map(wing => (
                   <div 
                     key={wing} 
                     className={`glass-panel ${selectedWing === wing ? 'primary' : ''}`} 
@@ -373,7 +453,13 @@ export default function InfrastructureManagement({ bedsData, setBedsData }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h3 style={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px', opacity: selectedRoom ? 1 : 0.4 }}><Bed size={16} /> Camas</h3>
             {selectedRoom && (
-              <button className="glass-button" style={{ padding: '4px', fontSize: '0.7rem' }} onClick={() => { setIsAddingBed(true); setEditingBed({ id: '', type: 'Cuidados Medios' }); }}>
+              <button
+                className="glass-button"
+                style={{ padding: '4px', fontSize: '0.7rem', opacity: totalDeisBeds >= MAX_DEIS_BEDS ? 0.45 : 1 }}
+                disabled={totalDeisBeds >= MAX_DEIS_BEDS}
+                title={totalDeisBeds >= MAX_DEIS_BEDS ? `Límite normativo alcanzado (${MAX_DEIS_BEDS} camas DEIS)` : 'Agregar cama DEIS'}
+                onClick={() => { setIsAddingBed(true); setEditingBed({ id: '', type: 'Cuidados Medios' }); }}
+              >
                 <Plus size={14} />
               </button>
             )}

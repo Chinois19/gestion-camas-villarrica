@@ -55,26 +55,26 @@ export default function GeneralBedStatusPanel({ bedsData }) {
     <div className="general-status-panel animate-fade-in">
       <div className="general-status-header glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '8px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <h2 className="text-gradient" style={{ fontSize: '1.3rem', margin: 0, fontWeight: 800 }}>Resumen Hospital</h2>
-          <span style={{ background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.4)', color: '#38bdf8', padding: '3px 10px', borderRadius: '10px', fontSize: '0.8rem', fontWeight: 800 }}>
+          <h2 style={{ fontSize: '1.3rem', margin: 0, fontWeight: 800, color: 'var(--text-primary)' }}>Resumen Hospital</h2>
+          <span style={{ background: 'var(--tone-info-bg)', border: '1px solid var(--tone-info-border)', color: 'var(--tone-info-text)', padding: '3px 10px', borderRadius: '10px', fontSize: '0.8rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
             {counts.totalHabilitadas} / 125 Camas en App
           </span>
         </div>
 
         <div className="status-legend" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          <div className="legend-item" style={{ background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.4)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: '#eab308' }}>
+          <div className="legend-item" style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: 'var(--tone-warning-text)' }}>
             <span className="legend-color occupied-color"></span>
             <span>Ocupadas: <strong>{counts.occupied}</strong></span>
           </div>
-          <div className="legend-item" style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: '#ef4444' }}>
+          <div className="legend-item" style={{ background: 'var(--tone-danger-bg)', border: '1px solid var(--tone-danger-border)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: 'var(--tone-danger-text)' }}>
             <span className="legend-color cleaning-color"></span>
             <span>En Aseo: <strong>{counts.cleaning}</strong></span>
           </div>
-          <div className="legend-item" style={{ background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.4)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: '#22c55e' }}>
+          <div className="legend-item" style={{ background: 'var(--tone-success-bg)', border: '1px solid var(--tone-success-border)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: 'var(--tone-success-text)' }}>
             <span className="legend-color available-color"></span>
             <span>Disponibles: <strong>{counts.available}</strong></span>
           </div>
-          <div className="legend-item" style={{ background: 'rgba(148, 163, 184, 0.15)', border: '1px solid rgba(148, 163, 184, 0.4)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: '#94a3b8' }}>
+          <div className="legend-item" style={{ background: 'var(--tone-neutral-bg)', border: '1px solid var(--tone-neutral-border)', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.8rem', color: 'var(--tone-neutral-text)' }}>
             <span className="legend-color blocked-color"></span>
             <span>Bloqueadas: <strong>{counts.blocked}</strong></span>
           </div>
@@ -114,12 +114,12 @@ export default function GeneralBedStatusPanel({ bedsData }) {
                 <div key={floorKey} className="floor-row">
                   <div className="floor-title-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 className="floor-title">{getFloorName(floorKey)}</h3>
-                    <div style={{ display: 'flex', gap: '8px', fontSize: '0.72rem', fontWeight: 700 }}>
-                      <span style={{ color: '#eab308' }}>🔴 {fOccupied} Ocupadas</span>
-                      <span style={{ color: '#22c55e' }}>🟢 {fAvailable} Disp.</span>
-                      {fCleaning > 0 && <span style={{ color: '#ef4444' }}>🟡 {fCleaning} Aseo</span>}
-                      {fBlocked > 0 && <span style={{ color: '#94a3b8' }}>🔘 {fBlocked} Bloq.</span>}
-                      <span style={{ color: 'var(--text-secondary)', opacity: 0.8 }}>({fTotal} Camas)</span>
+                    <div style={{ display: 'flex', gap: '8px', fontSize: '0.72rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ color: 'var(--tone-warning-text)' }}>🔴 {fOccupied} Ocupadas</span>
+                      <span style={{ color: 'var(--tone-success-text)' }}>🟢 {fAvailable} Disp.</span>
+                      {fCleaning > 0 && <span style={{ color: 'var(--tone-danger-text)' }}>🟡 {fCleaning} Aseo</span>}
+                      {fBlocked > 0 && <span style={{ color: 'var(--tone-neutral-text)' }}>🔘 {fBlocked} Bloq.</span>}
+                      <span style={{ color: 'var(--text-secondary)' }}>({fTotal} Camas)</span>
                     </div>
                   </div>
                   
@@ -129,7 +129,7 @@ export default function GeneralBedStatusPanel({ bedsData }) {
                       if (rooms.length === 0) return null;
 
                       // Sort rooms by id
-                      const sortedRooms = [...rooms].sort((a, b) => parseInt(a.roomId || 0) - parseInt(b.roomId || 0));
+                      const sortedRooms = rooms.toSorted((a, b) => parseInt(a.roomId || 0) - parseInt(b.roomId || 0));
 
                       return (
                         <div key={sectorKey} className={`sector-block sector-${sectorKey}`}>

@@ -7,6 +7,7 @@ import { formatAgeDetailed } from '../utils/age';
 import { deleteFirestoreDoc, addFirestoreDoc, updateFirestoreDoc } from '../hooks/useFirestoreCollection';
 import { toast } from 'sonner';
 import ActualizacionPill from './ActualizacionPill';
+import { getPermissions } from '../utils/permissions';
 
 const formatDateToDDMMYYYY = (dateVal) => {
   if (!dateVal) return '—';
@@ -161,53 +162,54 @@ const EditAltaModal = ({ row, onClose, onSave }) => {
   };
 
   return (
-    <div className="modal-overlay" style={{ zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
-      <div className="modal-content glass-panel" style={{ width: 'min(96vw, 640px)', maxHeight: '90vh', overflowY: 'auto', padding: 24, background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', borderRadius: 16 }}>
+    <div className="modal-overlay" style={{ zIndex: 9999 }}>
+      <div className="modal-content glass-panel" style={{ width: 'min(96vw, 640px)', maxHeight: '90vh', overflowY: 'auto', padding: '24px' }}>
+        <div style={{ padding: '24px' }}>
         <h3 style={{ margin: '0 0 4px 0', color: 'var(--text-primary)' }}>Editar Registro de Alta</h3>
-        <p style={{ fontSize: '0.85rem', color: '#10b981', margin: '0 0 16px 0', fontWeight: 600 }}>Hab {row.sala} - Cama {row.cama}</p>
+        <p style={{ fontSize: '0.85rem', color: 'var(--tone-success-text)', margin: '0 0 16px 0', fontWeight: 600 }}>Hab {row.sala} - Cama {row.cama}</p>
 
         {/* Sección de Fechas y Horas Clínicas (Retroactivo) */}
-        <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+        <div style={{ background: 'var(--tone-warning-bg)', border: '1px solid var(--tone-warning-border)', borderRadius: 12, padding: 14, marginBottom: 16 }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--tone-warning-text)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
             📅 Tiempos Clínicos de Hospitalización (Editable)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#38bdf8', display: 'block', marginBottom: 3 }}>Fecha Ingreso</label>
+              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--tone-info-text)', display: 'block', marginBottom: 3 }}>Fecha Ingreso</label>
               <input
                 type="date"
                 className="glass-input"
-                style={{ width: '100%', boxSizing: 'border-box', color: '#38bdf8', fontWeight: 600, padding: '6px 8px' }}
+                style={{ width: '100%', boxSizing: 'border-box', color: 'var(--tone-info-text)', fontWeight: 600, padding: '6px 8px' }}
                 value={admissionDate}
                 onChange={e => setAdmissionDate(e.target.value)}
               />
             </div>
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#38bdf8', display: 'block', marginBottom: 3 }}>Hora Ingreso</label>
+              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--tone-info-text)', display: 'block', marginBottom: 3 }}>Hora Ingreso</label>
               <input
                 type="time"
                 className="glass-input"
-                style={{ width: '100%', boxSizing: 'border-box', color: '#38bdf8', fontWeight: 600, padding: '6px 8px' }}
+                style={{ width: '100%', boxSizing: 'border-box', color: 'var(--tone-info-text)', fontWeight: 600, padding: '6px 8px' }}
                 value={admissionTime}
                 onChange={e => setAdmissionTime(e.target.value)}
               />
             </div>
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#10b981', display: 'block', marginBottom: 3 }}>Fecha Alta</label>
+              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--tone-success-text)', display: 'block', marginBottom: 3 }}>Fecha Alta</label>
               <input
                 type="date"
                 className="glass-input"
-                style={{ width: '100%', boxSizing: 'border-box', color: '#10b981', fontWeight: 600, padding: '6px 8px' }}
+                style={{ width: '100%', boxSizing: 'border-box', color: 'var(--tone-success-text)', fontWeight: 600, padding: '6px 8px' }}
                 value={dischargeDate}
                 onChange={e => setDischargeDate(e.target.value)}
               />
             </div>
             <div>
-              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: '#10b981', display: 'block', marginBottom: 3 }}>Hora Alta</label>
+              <label style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--tone-success-text)', display: 'block', marginBottom: 3 }}>Hora Alta</label>
               <input
                 type="time"
                 className="glass-input"
-                style={{ width: '100%', boxSizing: 'border-box', color: '#10b981', fontWeight: 600, padding: '6px 8px' }}
+                style={{ width: '100%', boxSizing: 'border-box', color: 'var(--tone-success-text)', fontWeight: 600, padding: '6px 8px' }}
                 value={dischargeTime}
                 onChange={e => setDischargeTime(e.target.value)}
               />
@@ -294,7 +296,10 @@ const EditAltaModal = ({ row, onClose, onSave }) => {
                     {list.map(h => <option key={h} value={h}>{h}</option>)}
                   </optgroup>
                 ))}
-                <option value="Otro">Otro establecimiento (Especificar)</option>
+                <optgroup label="Otro Establecimiento">
+                  <option value="Hospital de Pucón">Hospital de Pucón</option>
+                  <option value="Otro">Especifique el establecimiento</option>
+                </optgroup>
               </select>
             </div>
           )}
@@ -321,7 +326,8 @@ const EditAltaModal = ({ row, onClose, onSave }) => {
 
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '24px' }}>
           <button className="glass-button" onClick={onClose} style={{ padding: '8px 16px' }}>Cancelar</button>
-          <button className="glass-button primary" onClick={handleSaveClick} style={{ padding: '8px 16px', background: 'linear-gradient(135deg, #10b981, #059669)' }}>Guardar Cambios</button>
+          <button className="glass-button primary" onClick={handleSaveClick} style={{ padding: '8px 16px' }}>Guardar Cambios</button>
+        </div>
         </div>
       </div>
     </div>
@@ -355,8 +361,12 @@ export default function DischargesDatabasePanel({
 
   const hasDateRange = Boolean(startDate && endDate);
 
-  const isAdmin = userRole === 'superadmin' || userRole === 'administrador' || userRole === 'admin';
-  const isAdminOrGestor = isAdmin || userRole === 'gestor_camas' || userRole === 'gestora_servicio';
+  const perms = getPermissions(userRole);
+  const canEditDeleteAltas = perms.edit_delete_altas_log;
+  const canRevokeDischarge = perms.revoke_discharge;
+  const showActionsCol = canEditDeleteAltas || canRevokeDischarge;
+  const hideClinicalSensitive = !perms.view_bed_clinical_card;
+  const tableColCount = (hideClinicalSensitive ? 10 : 14) + (showActionsCol ? 1 : 0);
 
   // Usar discharges prioritariamente, con fallback a dischargesLog
   const rawDischargesList = (Array.isArray(discharges) && discharges.length > 0)
@@ -656,9 +666,12 @@ export default function DischargesDatabasePanel({
     });
 
     if (searchTerm) {
+      const restrictedKeys = hideClinicalSensitive
+        ? new Set(['rawDischargeDate', 'rawBedData', 'precauciones', 'diagnosticos', 'especialidades', 'actualizacion'])
+        : new Set(['rawDischargeDate', 'rawBedData']);
       result = result.filter(row =>
         Object.entries(row).some(([key, val]) => {
-          if (key === 'rawDischargeDate') return false;
+          if (restrictedKeys.has(key)) return false;
           if (key === 'actualizacion' && Array.isArray(val)) {
             return val.some(act => matchesSearch(act.texto, searchTerm) || matchesSearch(act.fecha, searchTerm));
           }
@@ -667,16 +680,19 @@ export default function DischargesDatabasePanel({
       );
     }
     return result.sort((a, b) => b.rawDischargeDate - a.rawDischargeDate);
-  }, [patientsData, searchTerm, startDate, endDate, revokedIds]);
+  }, [patientsData, searchTerm, startDate, endDate, revokedIds, hideClinicalSensitive]);
 
 
   const handleExportExcel = () => {
     if (filteredData.length === 0) return;
-    const headers = [
-      'SERVICIO', 'SALA', 'CAMA', 'ESTADA', 'FECHA INGRESO', 'FECHA ALTA', 'PRECAUCIONES', 'NOMBRE', 'RUN', 'EDAD', 'DIAGNÓSTICOS', 'ESPECIALIDAD TRATANTE', 'DESTINO', 'ESTABLECIMIENTO RED', 'RED PRIVADA DETALLE', 'OBSERVACIONES', 'ACTUALIZACIONES'
-    ];
+    const headers = hideClinicalSensitive
+      ? ['SERVICIO', 'SALA', 'CAMA', 'ESTADA', 'FECHA INGRESO', 'FECHA ALTA', 'NOMBRE', 'RUN', 'EDAD', 'COMUNA', 'DESTINO', 'ESTABLECIMIENTO RED']
+      : ['SERVICIO', 'SALA', 'CAMA', 'ESTADA', 'FECHA INGRESO', 'FECHA ALTA', 'PRECAUCIONES', 'NOMBRE', 'RUN', 'EDAD', 'DIAGNÓSTICOS', 'ESPECIALIDAD TRATANTE', 'DESTINO', 'ESTABLECIMIENTO RED', 'RED PRIVADA DETALLE', 'OBSERVACIONES', 'ACTUALIZACIONES'];
     const data = filteredData.map(row => {
       const p = row.rawBedData || {};
+      if (hideClinicalSensitive) {
+        return [row.servicio, row.sala, row.cama, row.estada, row.fechaIngreso, row.fechaAlta, row.nombre, row.run, row.edad, row.comuna, p.destino || '', p.establecimientoRed || p.otroEstablecimientoDetalle || ''];
+      }
       const updatesStr = (row.actualizacion || []).map(u => `[${u.fecha}] ${u.texto}`).join(' || ');
       return [row.servicio, row.sala, row.cama, row.estada, row.fechaIngreso, row.fechaAlta, row.precauciones, row.nombre, row.run, row.edad, row.diagnosticos, row.especialidades, p.destino || '', p.establecimientoRed || p.otroEstablecimientoDetalle || '', p.redPrivadaDetalle || '', p.observaciones || '', updatesStr];
     });
@@ -1161,13 +1177,20 @@ export default function DischargesDatabasePanel({
 
   return (
     <div className="database-panel-container printable-area">
-      <div className="database-header hide-on-print" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(52, 211, 153, 0.1) 100%)', borderBottom: '1px solid rgba(16, 185, 129, 0.2)' }}>
+      <div className="database-header hide-on-print" style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px', padding: '16px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div className="db-icon-wrapper" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
-            <Calendar size={24} color="#10b981" />
+          <div className="db-icon-wrapper" style={{ background: 'var(--tone-success-bg)', color: 'var(--tone-success-text)', borderColor: 'var(--tone-success-border)', boxShadow: 'none' }}>
+            <Calendar size={24} />
           </div>
           <div>
-            <h2 className="db-title" style={{ color: '#10b981' }}>Base de Datos de Altas</h2>
+            <h2 className="db-title" style={{ color: 'var(--text-primary)' }}>
+              Base de Datos de Altas
+              {hideClinicalSensitive && (
+                <span style={{ marginLeft: '10px', fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)', verticalAlign: 'middle' }}>
+                  Vista Administrativa (sin datos clínicos sensibles)
+                </span>
+              )}
+            </h2>
             <p className="db-subtitle">
               {hasDateRange
                 ? `Exportación y revisión de pacientes con alta previa (${filteredData.length} registros cargados)`
@@ -1177,8 +1200,8 @@ export default function DischargesDatabasePanel({
         </div>
 
         <div className="db-actions hide-on-print" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <div className="date-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.05)', padding: '4px 12px', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Periodo:</span>
+          <div className="date-filter-group" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--surface-input)', padding: '5px 12px', borderRadius: '10px', border: '1px solid var(--border-light)' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Periodo:</span>
             <input
               type="date"
               value={startDate}
@@ -1198,17 +1221,19 @@ export default function DischargesDatabasePanel({
               title="Ver solo las altas de hoy"
               style={{
                 background: startDate === todayStr && endDate === todayStr
-                  ? 'linear-gradient(135deg, #10b981, #059669)'
-                  : 'rgba(16,185,129,0.12)',
-                color: '#10b981',
-                border: '1px solid rgba(16,185,129,0.35)',
+                  ? 'var(--accent-solid)'
+                  : 'var(--tone-success-bg)',
+                color: startDate === todayStr && endDate === todayStr
+                  ? 'var(--accent-on-solid)'
+                  : 'var(--tone-success-text)',
+                border: `1px solid ${startDate === todayStr && endDate === todayStr ? 'var(--accent-solid)' : 'var(--tone-success-border)'}`,
                 borderRadius: '6px',
-                padding: '2px 10px',
+                padding: '3px 10px',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.2s'
+                transition: 'all 0.16s ease'
               }}
             >
               Hoy
@@ -1224,16 +1249,16 @@ export default function DischargesDatabasePanel({
               }}
               title="Ver altas de este mes"
               style={{
-                background: 'rgba(16,185,129,0.08)',
+                background: 'var(--surface-inset)',
                 color: 'var(--text-secondary)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: '6px',
-                padding: '2px 10px',
+                padding: '3px 10px',
                 fontSize: '0.75rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.2s'
+                transition: 'all 0.16s ease'
               }}
             >
               Este mes
@@ -1243,12 +1268,13 @@ export default function DischargesDatabasePanel({
                 onClick={() => { setStartDate(''); setEndDate(''); }}
                 title="Limpiar periodo"
                 style={{
-                  background: 'rgba(239,68,68,0.1)',
-                  color: '#f87171',
-                  border: '1px solid rgba(239,68,68,0.25)',
+                  background: 'var(--tone-danger-bg)',
+                  color: 'var(--tone-danger-text)',
+                  border: '1px solid var(--tone-danger-border)',
                   borderRadius: '6px',
-                  padding: '2px 8px',
+                  padding: '3px 8px',
                   fontSize: '0.75rem',
+                  fontWeight: 600,
                   cursor: 'pointer'
                 }}
               >
@@ -1270,11 +1296,6 @@ export default function DischargesDatabasePanel({
             className="glass-button primary"
             onClick={handleExportExcel}
             disabled={!hasDateRange || filteredData.length === 0}
-            style={{
-              background: (!hasDateRange || filteredData.length === 0) ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #10b981, #059669)',
-              opacity: (!hasDateRange || filteredData.length === 0) ? 0.5 : 1,
-              cursor: (!hasDateRange || filteredData.length === 0) ? 'not-allowed' : 'pointer'
-            }}
           >
             <Download size={16} /> Exportar Excel
           </button>
@@ -1290,16 +1311,16 @@ export default function DischargesDatabasePanel({
               <th>CAMA</th>
               <th>ESTADA</th>
               <th>FECHA INGRESO</th>
-              <th style={{ color: '#10b981' }}>FECHA ALTA</th>
-              <th>PRECAUCIONES</th>
+              <th style={{ color: 'var(--tone-success-text)' }}>FECHA ALTA</th>
+              {!hideClinicalSensitive && <th>PRECAUCIONES</th>}
               <th>NOMBRE</th>
               <th>RUN</th>
               <th>EDAD</th>
-              <th>DIAGNÓSTICOS</th>
-              <th>ESPECIALIDAD TRATANTE</th>
-              <th>ACTUALIZACIÓN</th>
+              {!hideClinicalSensitive && <th>DIAGNÓSTICOS</th>}
+              {!hideClinicalSensitive && <th>ESPECIALIDAD TRATANTE</th>}
+              {!hideClinicalSensitive && <th>ACTUALIZACIÓN</th>}
               <th>COMUNA</th>
-              {isAdminOrGestor && <th style={{ textAlign: 'center' }}>ACCIONES</th>}
+              {showActionsCol && <th style={{ textAlign: 'center' }}>ACCIONES</th>}
             </tr>
           </thead>
           <tbody>
@@ -1309,22 +1330,24 @@ export default function DischargesDatabasePanel({
                   <td style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{row.servicio}</td>
                   <td>{row.sala}</td>
                   <td>{row.cama}</td>
-                  <td style={{ fontWeight: 700, color: '#10b981' }}>{row.estada}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--tone-success-text)' }}>{row.estada}</td>
                   <td>{row.fechaIngreso}</td>
-                  <td style={{ fontWeight: 700, color: '#10b981' }}>{row.fechaAlta}</td>
-                  <td>
-                    {row.precauciones !== 'Ninguna' ? (
-                      <span className="badge-precaucion">{row.precauciones}</span>
-                    ) : 'Ninguna'}
-                  </td>
+                  <td style={{ fontWeight: 700, color: 'var(--tone-success-text)' }}>{row.fechaAlta}</td>
+                  {!hideClinicalSensitive && (
+                    <td>
+                      {row.precauciones !== 'Ninguna' ? (
+                        <span className="badge-precaucion">{row.precauciones}</span>
+                      ) : 'Ninguna'}
+                    </td>
+                  )}
                   <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                     {row.nombre}
                     {row.isWaitingListDischarge && (
                       <span className="badge-prev-discharge" style={{
                         marginLeft: '8px',
-                        background: 'rgba(245, 158, 11, 0.1)',
-                        color: '#f59e0b',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
+                        background: 'var(--tone-warning-bg)',
+                        color: 'var(--tone-warning-text)',
+                        border: '1px solid var(--tone-warning-border)',
                         borderRadius: '4px',
                         padding: '2px 6px',
                         fontSize: '0.65rem',
@@ -1338,35 +1361,41 @@ export default function DischargesDatabasePanel({
                   </td>
                   <td>{row.run}</td>
                   <td>{row.edad}</td>
-                  <td className="cell-truncate" title={row.diagnosticos}>{row.diagnosticos}</td>
-                  <td>{row.especialidades}</td>
-                  <td className="cell-actualizacion">
-                    <ActualizacionPill actualizacion={row.actualizacion} />
-                  </td>
+                  {!hideClinicalSensitive && <td className="cell-truncate" title={row.diagnosticos}>{row.diagnosticos}</td>}
+                  {!hideClinicalSensitive && <td>{row.especialidades}</td>}
+                  {!hideClinicalSensitive && (
+                    <td className="cell-actualizacion">
+                      <ActualizacionPill actualizacion={row.actualizacion} />
+                    </td>
+                  )}
                   <td>{row.comuna}</td>
-                  {isAdminOrGestor && (
+                  {showActionsCol && (
                     <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                      <button
-                        className="glass-button secondary"
-                        onClick={() => setEditingRow(row)}
-                        style={{ padding: '4px 8px', marginRight: '4px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.2)' }}
-                        title="Editar Alta"
-                      >
-                        <Edit2 size={14} />
-                      </button>
-                      <button
-                        className="glass-button secondary"
-                        onClick={() => handleRevokeDischarge(row.sala, row.cama, row)}
-                        style={{ padding: '4px 8px', marginRight: isAdmin ? '4px' : '0', background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.2)' }}
-                        title="Revocar Alta (Deshacer)"
-                      >
-                        <RotateCcw size={14} />
-                      </button>
-                      {isAdmin && (
+                      {canEditDeleteAltas && (
+                        <button
+                          className="glass-button secondary"
+                          onClick={() => setEditingRow(row)}
+                          style={{ padding: '4px 8px', marginRight: '4px', background: 'var(--tone-info-bg)', color: 'var(--tone-info-text)', border: '1px solid var(--tone-info-border)' }}
+                          title="Editar Alta"
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                      )}
+                      {canRevokeDischarge && (
+                        <button
+                          className="glass-button secondary"
+                          onClick={() => handleRevokeDischarge(row.sala, row.cama, row)}
+                          style={{ padding: '4px 8px', marginRight: canEditDeleteAltas ? '4px' : '0', background: 'var(--tone-warning-bg)', color: 'var(--tone-warning-text)', border: '1px solid var(--tone-warning-border)' }}
+                          title="Revocar Alta (Deshacer)"
+                        >
+                          <RotateCcw size={14} />
+                        </button>
+                      )}
+                      {canEditDeleteAltas && (
                         <button
                           className="glass-button secondary"
                           onClick={() => handleDeleteDischarge(row.sala, row.cama, row)}
-                          style={{ padding: '4px 8px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                          style={{ padding: '4px 8px', background: 'var(--tone-danger-bg)', color: 'var(--tone-danger-text)', border: '1px solid var(--tone-danger-border)' }}
                           title="Eliminar Registro de Alta"
                         >
                           <Trash2 size={14} />
@@ -1378,8 +1407,8 @@ export default function DischargesDatabasePanel({
               ))
             ) : !hasDateRange ? (
               <tr>
-                <td colSpan={isAdminOrGestor ? 15 : 14} className="db-empty" style={{ padding: '60px 16px', textAlign: 'center' }}>
-                  <Calendar size={42} color="#10b981" style={{ opacity: 0.6, margin: '0 auto 14px', display: 'block' }} />
+                <td colSpan={tableColCount} className="db-empty" style={{ padding: '60px 16px', textAlign: 'center' }}>
+                  <Calendar size={42} color="var(--tone-success-text)" style={{ opacity: 0.7, margin: '0 auto 14px', display: 'block' }} />
                   <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: 6 }}>
                     Seleccione un periodo de fechas
                   </div>
@@ -1390,7 +1419,7 @@ export default function DischargesDatabasePanel({
               </tr>
             ) : (
               <tr>
-                <td colSpan={isAdminOrGestor ? 15 : 14} className="db-empty" style={{ padding: '40px 16px', textAlign: 'center' }}>
+                <td colSpan={tableColCount} className="db-empty" style={{ padding: '40px 16px', textAlign: 'center' }}>
                   No se encontraron registros de altas para el periodo seleccionado ({startDate} al {endDate}).
                 </td>
               </tr>
