@@ -54,7 +54,9 @@ import { auth, db } from './firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import InactivityModal from './components/InactivityModal';
+import AppUpdateOverlay from './components/AppUpdateOverlay';
 import { useInactivityTimeout, ACTIVITY_STORAGE_KEY } from './hooks/useInactivityTimeout';
+import { useAppVersionCheck } from './hooks/useAppVersionCheck';
 
 // Pre-fill some realistic interconsultas in the DUMMY_DATA to make the initial view visually rich
 const initialBedsData = JSON.parse(JSON.stringify(DUMMY_DATA));
@@ -173,6 +175,11 @@ function App() {
 
   // Sincronizar datos clínicos exclusivamente si el usuario está formalmente autenticado
   const isSyncEnabled = !!currentUser;
+
+  // Control de versión en tiempo real (Live Version Check + Aviso de Actualización)
+  const { updateState, applyUpdateNow, currentVersion } = useAppVersionCheck({
+    isAuthenticated: Boolean(currentUser && !isPublicRoute)
+  });
 
 
   // ── ESTADO OPERATIVO DE CAMAS (Colección granular 'beds' con documentos individuales) ──
@@ -1566,6 +1573,7 @@ function App() {
     return (
       <div className="app-container" style={{ padding: '24px 0', minHeight: '100vh', overflowY: 'auto' }}>
         <Toaster position="top-right" richColors />
+        <AppUpdateOverlay updateState={updateState} onApplyNow={applyUpdateNow} />
         <SolicitudForm
           onSubmit={async (newPatient) => {
             try {
@@ -1587,6 +1595,7 @@ function App() {
     return (
       <>
         <Toaster position="top-right" richColors />
+        <AppUpdateOverlay updateState={updateState} onApplyNow={applyUpdateNow} />
         <Login onLogin={handleLogin} />
       </>
     );
@@ -1596,6 +1605,7 @@ function App() {
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px' }}>
+        <AppUpdateOverlay updateState={updateState} onApplyNow={applyUpdateNow} />
         <div className="spinner" style={{ width: '40px', height: '40px', border: '4px solid var(--border-subtle)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
         <p style={{ color: 'var(--text-secondary)' }}>Sincronizando datos en tiempo real...</p>
         <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
@@ -1614,6 +1624,7 @@ function App() {
   return (
     <div className="app-container">
       <Toaster position="top-right" richColors />
+      <AppUpdateOverlay updateState={updateState} onApplyNow={applyUpdateNow} />
       {showInactivityWarning && (
         <InactivityModal
           secondsRemaining={secondsRemaining}
@@ -1993,7 +2004,7 @@ function App() {
           © 2026 Departamento de Control de Gestión • Hospital Villarrica
         </div>
         <div style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '1.5px', opacity: 0.6 }}>
-          BY GPS
+          BY GPS · v{currentVersion}
         </div>
       </footer>
     </div>
