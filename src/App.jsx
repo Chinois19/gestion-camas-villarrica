@@ -1157,9 +1157,10 @@ function App() {
   }, [bedsData, bedsLoading, isSyncEnabled, setBedsData, bedsWritingRef, isPublicRoute]);
 
   // ── COLECCIONES INDEPENDIENTES DE FIRESTORE (Carga por demanda / Lazy Loading) ──
-  const isDischargesView = currentView === 'altas_database' || currentView === 'mqi_database' || currentView === 'insights' || currentView === 'general_database';
-  const isTransfersView = currentView === 'traslados_database' || currentView === 'insights' || currentView === 'general_database';
-  const isBlockLogsView = currentView === 'blocked_beds' || currentView === 'insights';
+  // Insights Clínicos gestiona sus propias consultas acotadas por fecha bajo demanda (0 lecturas al abrir).
+  const isDischargesView = currentView === 'altas_database' || currentView === 'mqi_database' || currentView === 'general_database';
+  const isTransfersView = currentView === 'traslados_database' || currentView === 'general_database';
+  const isBlockLogsView = currentView === 'blocked_beds';
   const isHodomView = currentView === 'hodom' || currentView === 'dashboard';
   const isProceduresView = currentView === 'interconsultas' || currentView === 'database' || currentView === 'altas_database' || currentView === 'general_database';
 
@@ -1910,9 +1911,6 @@ function App() {
         <InsightsDashboard
           bedsData={bedsData}
           waitingList={waitingList}
-          transferHistory={transferHistory}
-          blockLog={blockLog}
-          dischargesLog={dischargesLog}
         />
       )}
       {currentView === 'general_status' && navPermissions.canGeneralStatus && (
